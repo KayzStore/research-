@@ -44,7 +44,7 @@
       margin-bottom: 10px;
       font-size: 0.98rem;
     }
-    input[type="url"], input[type="number"], textarea {
+    input[type="url"], textarea {
       width: 100%;
       background: #0b1220;
       color: var(--text);
@@ -83,11 +83,6 @@
       font-size: 0.86rem;
       color: var(--muted);
       cursor: pointer;
-    }
-    .pages-input {
-      width: 72px !important;
-      padding: 5px 8px !important;
-      text-align: center;
     }
     button {
       border: none;
@@ -184,14 +179,14 @@
 <body>
   <div class="container">
     <h1>TikTok Link Finder &amp; WA Checker</h1>
-    <p class="sub">Tempel link video TikTok untuk menarik link dari caption, komentar, dan balasan komentar, atau tempel teks mentah langsung di bawahnya.</p>
+    <p class="sub">Tempel link video TikTok untuk menarik semua link dari caption, komentar, dan balasan komentar, atau tempel teks mentah langsung di bawahnya.</p>
 
     <div class="card">
-      <span class="card-title">1. Ambil Link dari Video TikTok</span>
+      <span class="card-title">1. Ambil Semua Link dari Video TikTok</span>
       <div class="row">
         <input type="url" id="tiktokUrl" placeholder="https://vt.tiktok.com/... atau https://www.tiktok.com/@user/video/..." />
         <button id="btnStopTt" class="btn-danger hidden">Stop</button>
-        <button id="btnFetchTt" class="btn-pink">Ambil Komentar</button>
+        <button id="btnFetchTt" class="btn-pink">Ambil Semua Komentar</button>
       </div>
       <div class="controls">
         <div class="options">
@@ -201,15 +196,7 @@
           </label>
           <label class="check">
             <input type="checkbox" id="ttFetchReplies" checked />
-            Buka balasan komentar (Lihat balasan)
-          </label>
-          <label class="check">
-            Maks halaman:
-            <input type="number" id="ttMaxPages" class="pages-input" value="10" min="1" max="500" />
-          </label>
-          <label class="check">
-            Maks thread balasan:
-            <input type="number" id="ttMaxReplyThreads" class="pages-input" value="80" min="1" max="500" />
+            Buka semua balasan komentar (Lihat balasan)
           </label>
           <label class="check">
             <input type="checkbox" id="ttAutoCheck" checked />
@@ -217,7 +204,7 @@
           </label>
         </div>
       </div>
-      <div id="ttStatus" class="status-line">Siap. Jeda 1,2 detik antar request agar aman dari limit API.</div>
+      <div id="ttStatus" class="status-line">Siap. Tanpa batas halaman — tekan Stop kapan saja jika sudah cukup.</div>
     </div>
 
     <div class="card">
@@ -267,8 +254,6 @@
     const tiktokUrlEl = document.getElementById('tiktokUrl');
     const ttOnlyWaEl = document.getElementById('ttOnlyWa');
     const ttFetchRepliesEl = document.getElementById('ttFetchReplies');
-    const ttMaxPagesEl = document.getElementById('ttMaxPages');
-    const ttMaxReplyThreadsEl = document.getElementById('ttMaxReplyThreads');
     const ttAutoCheckEl = document.getElementById('ttAutoCheck');
     const ttStatusEl = document.getElementById('ttStatus');
     const btnFetchTt = document.getElementById('btnFetchTt');
@@ -355,7 +340,7 @@
       previewEl.appendChild(div);
     }
 
-    // --- 1. TARIK LINK DARI TIKTOK (CAPTION + KOMENTAR + BALASAN) ---
+    // --- 1. TARIK SEMUA LINK DARI TIKTOK (TANPA BATAS HALAMAN) ---
     btnFetchTt.addEventListener('click', async () => {
       const url = tiktokUrlEl.value.trim();
       if (!url || !/tiktok\.com/i.test(url)) {
@@ -366,8 +351,6 @@
       btnFetchTt.disabled = true;
       btnStopTt.classList.remove('hidden');
 
-      const maxPages = Math.max(1, Math.min(500, Number(ttMaxPagesEl.value) || 10));
-      const maxReplyThreads = Math.max(1, Math.min(500, Number(ttMaxReplyThreadsEl.value) || 80));
       const onlyWa = ttOnlyWaEl.checked;
       const wantReplies = ttFetchRepliesEl.checked;
 
@@ -398,12 +381,15 @@
 
         await sleep(1200);
 
-        // Tahap A: Ambil komentar utama
+        // Tahap A: Ambil semua komentar utama sampai habis
         let cursor = 0;
         let hasMore = true;
+        const seenCursors = new Set(['0']);
 
-        for (let page = 1; page <= maxPages && hasMore && !stoppedTt; page++) {
-          ttStatusEl.textContent = `Menarik komentar hal ${page}/${maxPages}... (${totalComments} komen, ${replyQueue.length} punya balasan, ${found.size} link)`;
+        while (hasMore && !stoppedTt) {
+          const currentPage = pagesDone + 1;
+          ttStatusEl.textContent = `Menarik semua komentar (hal ${currentPage})... (${totalComments} komen, ${replyQueue.length} punya balasan, ${found.size} link)`;
+
           const res = await fetch('/api/tiktok', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -416,8 +402,9 @@
             break;
           }
 
-          pagesDone = page;
-          totalComments += data.commentCount || 0;
+          pagesDone = currentPage;
+          const gotCount = data.commentCount || 0;
+          totalComments += gotCount;
           const picked = onlyWa ? data.waLinks : data.allLinks;
           (picked || []).forEach(u => found.add(u));
 
@@ -434,34 +421,37 @@
             }
           }
 
-          cursor = data.nextCursor || 0;
-          hasMore = Boolean(data.hasMore);
-
           inputEl.value = Array.from(found).join('\n');
           statTotal.textContent = found.size;
 
-          if (hasMore && page < maxPages && !stoppedTt) {
+          const nextCursor = data.nextCursor ?? 0;
+          const nextKey = String(nextCursor);
+          if (!data.hasMore || gotCount === 0 || seenCursors.has(nextKey)) {
+            hasMore = false;
+          } else {
+            seenCursors.add(nextKey);
+            cursor = nextCursor;
+          }
+
+          if (hasMore && !stoppedTt) {
             await sleep(1200);
           }
         }
 
-        // Tahap B: Buka "Lihat balasan" untuk komentar yang punya balasan
+        // Tahap B: Buka semua "Lihat balasan" sampai habis
         if (wantReplies && replyQueue.length > 0 && !stoppedTt) {
-          const limitThreads = Math.min(replyQueue.length, maxReplyThreads);
           let consecutiveFails = 0;
 
           await sleep(1200);
 
-          for (let i = 0; i < limitThreads && !stoppedTt; i++) {
+          for (let i = 0; i < replyQueue.length && !stoppedTt; i++) {
             const target = replyQueue[i];
             let rCursor = 0;
             let rHasMore = true;
-            let rPage = 0;
+            const seenRCursors = new Set(['0']);
 
-            // Maks 3 halaman balasan per komentar (~150 balasan/komentar)
-            while (rHasMore && rPage < 3 && !stoppedTt) {
-              rPage++;
-              ttStatusEl.textContent = `Membuka balasan ${i + 1}/${limitThreads}... (${totalReplies} balasan dibaca, ${found.size} link)`;
+            while (rHasMore && !stoppedTt) {
+              ttStatusEl.textContent = `Membuka semua balasan (${i + 1}/${replyQueue.length})... (${totalReplies} balasan dibaca, ${found.size} link)`;
 
               const rRes = await fetch('/api/tiktok', {
                 method: 'POST',
@@ -483,29 +473,36 @@
               }
 
               consecutiveFails = 0;
-              totalReplies += rData.replyCount || 0;
+              const gotReplies = rData.replyCount || 0;
+              totalReplies += gotReplies;
               const picked = onlyWa ? rData.waLinks : rData.allLinks;
               (picked || []).forEach(u => found.add(u));
-
-              rCursor = rData.nextCursor || 0;
-              rHasMore = Boolean(rData.hasMore);
 
               inputEl.value = Array.from(found).join('\n');
               statTotal.textContent = found.size;
 
-              if (rHasMore && rPage < 3 && !stoppedTt) {
+              const nextRCursor = rData.nextCursor ?? 0;
+              const nextRKey = String(nextRCursor);
+              if (!rData.hasMore || gotReplies === 0 || seenRCursors.has(nextRKey)) {
+                rHasMore = false;
+              } else {
+                seenRCursors.add(nextRKey);
+                rCursor = nextRCursor;
+              }
+
+              if (rHasMore && !stoppedTt) {
                 await sleep(1200);
               }
             }
 
             replyThreadsDone = i + 1;
 
-            // Jika gagal 3x berturut-turut, hentikan agar tidak buang waktu
-            if (consecutiveFails >= 3) {
+            // Pengaman: berhenti jika endpoint balasan gagal 5x berturut-turut
+            if (consecutiveFails >= 5) {
               break;
             }
 
-            if (i + 1 < limitThreads && !stoppedTt) {
+            if (i + 1 < replyQueue.length && !stoppedTt) {
               await sleep(1200);
             }
           }
@@ -519,7 +516,6 @@
         if (stoppedTt) notes.push('dihentikan manual');
         if (apiError) notes.push(`komentar stop: ${apiError}`);
         if (replyError) notes.push(`balasan stop: ${replyError}`);
-        if (!stoppedTt && !apiError && hasMore) notes.push('maks halaman tercapai');
 
         const noteStr = notes.length ? ` (${notes.join(' | ')})` : '';
         ttStatusEl.textContent = `Selesai${noteStr}! Membaca ${totalComments} komentar utama (${pagesDone} hal) + ${totalReplies} balasan (${replyThreadsDone}/${replyQueue.length} thread) -> ${finalArr.length} link unik.`;
