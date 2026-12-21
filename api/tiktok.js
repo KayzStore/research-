@@ -76,6 +76,7 @@ export default async function handler(req, res) {
     const comments = Array.isArray(json.data.comments) ? json.data.comments : [];
     const combinedText = comments.map(c => c.text || '').join('\n');
     const extracted = extractLinksFromText(combinedText);
+    const waRe = /(?:https?\s*:\s*\/\s*\/\s*)?(?:www\s*\.\s*)?chat\s*\.\s*whatsapp\s*\.\s*com\s*\/\s*(?:invite\s*\/\s*)?([A-Za-z0-9]{15,35})/gi;
 
     return res.status(200).json({
       commentCount: comments.length,
