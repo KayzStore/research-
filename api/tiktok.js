@@ -5,7 +5,8 @@ function extractLinksFromText(text) {
   const allLinks = new Set();
   if (!text) return { waLinks: [], allLinks: [] };
 
-  const waRe = /(?:https?:\/\/)?(?:www\.)?chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{15,35})/gi;
+  // Tangkap link WA normal maupun yang diberi spasi (contoh: chat . whatsapp . com / KODE)
+  const waRe = /(?:https?\s*:\s*\/\s*\/\s*)?(?:www\s*\.\s*)?chat\s*\.\s*whatsapp\s*\.\s*com\s*\/\s*(?:invite\s*\/\s*)?([A-Za-z0-9]{15,35})/gi;
   let m;
   while ((m = waRe.exec(text)) !== null) {
     const clean = `https://chat.whatsapp.com/${m[1]}`;
@@ -13,6 +14,7 @@ function extractLinksFromText(text) {
     allLinks.add(clean);
   }
 
+  // Tangkap semua link https:// atau http:// lainnya
   const urlRe = /https?:\/\/[^\s"'<>()]+/gi;
   while ((m = urlRe.exec(text)) !== null) {
     const clean = m[0].replace(/[.,!?;:)\]]+$/, '');
@@ -76,7 +78,6 @@ export default async function handler(req, res) {
     const comments = Array.isArray(json.data.comments) ? json.data.comments : [];
     const combinedText = comments.map(c => c.text || '').join('\n');
     const extracted = extractLinksFromText(combinedText);
-    const waRe = /(?:https?\s*:\s*\/\s*\/\s*)?(?:www\s*\.\s*)?chat\s*\.\s*whatsapp\s*\.\s*com\s*\/\s*(?:invite\s*\/\s*)?([A-Za-z0-9]{15,35})/gi;
 
     return res.status(200).json({
       commentCount: comments.length,
