@@ -179,7 +179,7 @@
 <body>
   <div class="container">
     <h1>TikTok Link Finder &amp; WA Checker</h1>
-    <p class="sub">Tempel link video TikTok untuk menarik semua link dari caption, komentar, dan balasan komentar, atau tempel teks mentah langsung di bawahnya.</p>
+    <p class="sub">Ambil full link (dari <code>https://</code> sampai ketemu spasi/baris baru, termasuk <code>?s=cl&amp;p=a&amp;iam=2</code>) dari komentar TikTok atau teks mentah.</p>
 
     <div class="card">
       <span class="card-title">1. Ambil Semua Link dari Video TikTok</span>
@@ -204,12 +204,12 @@
           </label>
         </div>
       </div>
-      <div id="ttStatus" class="status-line">Siap. Tanpa batas halaman — tekan Stop kapan saja jika sudah cukup.</div>
+      <div id="ttStatus" class="status-line">Siap. Mengambil full link persis dari https:// sampai spasi — tekan Stop kapan saja.</div>
     </div>
 
     <div class="card">
       <span class="card-title">2. Daftar Link / Teks Mentah</span>
-      <textarea id="inputLinks" placeholder="Link dari TikTok akan otomatis masuk ke sini, atau tempel teks promosi berantakan langsung di sini..."></textarea>
+      <textarea id="inputLinks" placeholder="Contoh: link:https://chat.whatsapp.com/CDZYp9vhkPK13iEGJy4RDa?s=cl&amp;p=a&amp;iam=2"></textarea>
       <div class="controls">
         <div class="options">
           <label class="check">
@@ -237,11 +237,11 @@
 
     <div class="card">
       <div class="controls" style="margin-top:0; margin-bottom:10px;">
-        <strong id="outputTitle" style="margin-right:auto;">Hasil Link (Siap Copy)</strong>
+        <strong id="outputTitle" style="margin-right:auto;">Hasil Full Link (Siap Copy)</strong>
         <button id="btnCopy" class="btn-secondary">Copy Hasil</button>
         <button id="btnDownload" class="btn-secondary">Download .txt</button>
       </div>
-      <textarea id="outputLinks" readonly placeholder="1. https://...&#10;2. https://..."></textarea>
+      <textarea id="outputLinks" readonly placeholder="1. https://chat.whatsapp.com/...&#10;2. https://chat.whatsapp.com/..."></textarea>
     </div>
 
     <div class="card">
@@ -283,32 +283,28 @@
 
     const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-    function extractWaLinks(raw) {
-      const regex = /(?:https?\s*:\s*\/\s*\/\s*)?(?:www\s*\.\s*)?chat\s*\.\s*whatsapp\s*\.\s*com\s*\/\s*(?:invite\s*\/\s*)?([A-Za-z0-9]{15,35})/gi;
+    // Ambil full link persis dari awal https:// sampai ketemu spasi/baris baru
+    function extractAllHttpsLinks(raw) {
+      const regex = /https:\/\/[^\s]+/gi;
       const seen = new Set();
-      const cleaned = [];
+      const results = [];
       let m;
       while ((m = regex.exec(raw)) !== null) {
-        const cleanUrl = `https://chat.whatsapp.com/${m[1]}`;
-        if (!seen.has(cleanUrl)) {
-          seen.add(cleanUrl);
-          cleaned.push(cleanUrl);
+        const fullUrl = m[0].replace(/^https:\/\//i, 'https://');
+        if (!seen.has(fullUrl)) {
+          seen.add(fullUrl);
+          results.push(fullUrl);
         }
       }
-      return cleaned;
+      return results;
     }
 
-    function extractAllHttpsLinks(raw) {
-      const seen = new Set(extractWaLinks(raw));
-      const urlRe = /https?:\/\/[^\s"'<>()]+/gi;
-      let m;
-      while ((m = urlRe.exec(raw)) !== null) {
-        const clean = m[0].replace(/[.,!?;:)\]]+$/, '');
-        if (!/chat\.whatsapp\.com/i.test(clean)) {
-          seen.add(clean);
-        }
-      }
-      return Array.from(seen);
+    function extractWaLinks(raw) {
+      return extractAllHttpsLinks(raw).filter(
+        u =>
+          u.toLowerCase().startsWith('https://chat.whatsapp.com/') &&
+          u.length > 'https://chat.whatsapp.com/'.length
+      );
     }
 
     function renderOutput() {
@@ -497,7 +493,6 @@
 
             replyThreadsDone = i + 1;
 
-            // Pengaman: berhenti jika endpoint balasan gagal 5x berturut-turut
             if (consecutiveFails >= 5) {
               break;
             }
@@ -556,11 +551,11 @@
 
     btnCleanOnly.addEventListener('click', () => {
       const links = ttOnlyWaEl.checked ? extractWaLinks(inputEl.value) : extractAllHttpsLinks(inputEl.value);
-      if (!links.length) return alert('Tidak ada link yang ditemukan.');
+      if (!links.length) return alert('Tidak ada link https:// yang ditemukan.');
 
       currentOutputUrls = links;
       previewEl.innerHTML = '';
-      outputTitleEl.textContent = `Hasil Link Rapi (${links.length} link)`;
+      outputTitleEl.textContent = `Hasil Full Link Rapi (${links.length} link)`;
       statTotal.textContent = links.length;
       statDone.textContent = '0';
       statValid.textContent = '0';
@@ -571,13 +566,13 @@
 
     async function runWaCheck() {
       const links = extractWaLinks(inputEl.value);
-      if (!links.length) return alert('Tidak ada link chat.whatsapp.com yang ditemukan.');
+      if (!links.length) return alert('Tidak ada link https://chat.whatsapp.com/ yang ditemukan.');
 
       stopped = false;
       currentOutputUrls = [];
       outputEl.value = '';
       previewEl.innerHTML = '';
-      outputTitleEl.textContent = 'Hasil Link WA Aktif (Siap Copy)';
+      outputTitleEl.textContent = 'Hasil Full Link WA Aktif (Siap Copy)';
 
       let done = 0;
       let dead = 0;
