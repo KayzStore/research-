@@ -184,7 +184,7 @@
 <body>
   <div class="container">
     <h1>TikTok Link Finder &amp; WA Checker</h1>
-    <p class="sub">Tempel link video TikTok untuk menarik link dari caption &amp; komentar, atau tempel teks mentah langsung di bawahnya.</p>
+    <p class="sub">Tempel link video TikTok untuk menarik link dari caption, komentar, dan balasan komentar, atau tempel teks mentah langsung di bawahnya.</p>
 
     <div class="card">
       <span class="card-title">1. Ambil Link dari Video TikTok</span>
@@ -200,8 +200,16 @@
             Khusus link grup WA (matikan untuk semua https://)
           </label>
           <label class="check">
+            <input type="checkbox" id="ttFetchReplies" checked />
+            Buka balasan komentar (Lihat balasan)
+          </label>
+          <label class="check">
             Maks halaman:
             <input type="number" id="ttMaxPages" class="pages-input" value="10" min="1" max="500" />
+          </label>
+          <label class="check">
+            Maks thread balasan:
+            <input type="number" id="ttMaxReplyThreads" class="pages-input" value="80" min="1" max="500" />
           </label>
           <label class="check">
             <input type="checkbox" id="ttAutoCheck" checked />
@@ -209,7 +217,7 @@
           </label>
         </div>
       </div>
-      <div id="ttStatus" class="status-line">Siap. 1 halaman = ~50 komentar (jeda 1,2 detik antar halaman agar aman dari limit).</div>
+      <div id="ttStatus" class="status-line">Siap. Jeda 1,2 detik antar request agar aman dari limit API.</div>
     </div>
 
     <div class="card">
@@ -258,7 +266,9 @@
   <script>
     const tiktokUrlEl = document.getElementById('tiktokUrl');
     const ttOnlyWaEl = document.getElementById('ttOnlyWa');
+    const ttFetchRepliesEl = document.getElementById('ttFetchReplies');
     const ttMaxPagesEl = document.getElementById('ttMaxPages');
+    const ttMaxReplyThreadsEl = document.getElementById('ttMaxReplyThreads');
     const ttAutoCheckEl = document.getElementById('ttAutoCheck');
     const ttStatusEl = document.getElementById('ttStatus');
     const btnFetchTt = document.getElementById('btnFetchTt');
@@ -345,7 +355,7 @@
       previewEl.appendChild(div);
     }
 
-    // --- 1. TARIK LINK DARI TIKTOK ---
+    // --- 1. TARIK LINK DARI TIKTOK (CAPTION + KOMENTAR + BALASAN) ---
     btnFetchTt.addEventListener('click', async () => {
       const url = tiktokUrlEl.value.trim();
       if (!url || !/tiktok\.com/i.test(url)) {
@@ -357,14 +367,23 @@
       btnStopTt.classList.remove('hidden');
 
       const maxPages = Math.max(1, Math.min(500, Number(ttMaxPagesEl.value) || 10));
+      const maxReplyThreads = Math.max(1, Math.min(500, Number(ttMaxReplyThreadsEl.value) || 80));
       const onlyWa = ttOnlyWaEl.checked;
+      const wantReplies = ttFetchRepliesEl.checked;
+
       const found = new Set();
+      const replyQueue = [];
+      const seenCommentIds = new Set();
+      let globalVideoId = '';
       let totalComments = 0;
+      let totalReplies = 0;
       let pagesDone = 0;
+      let replyThreadsDone = 0;
       let apiError = '';
+      let replyError = '';
 
       try {
-        ttStatusEl.textContent = 'Membaca caption video...';
+        ttStatusEl.textContent = 'Membaca info & caption video...';
         const infoRes = await fetch('/api/tiktok', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -372,17 +391,19 @@
         });
         const infoData = await infoRes.json();
         if (infoRes.ok) {
+          globalVideoId = infoData.videoId || '';
           const picked = onlyWa ? infoData.waLinks : infoData.allLinks;
           (picked || []).forEach(u => found.add(u));
         }
 
         await sleep(1200);
 
+        // Tahap A: Ambil komentar utama
         let cursor = 0;
         let hasMore = true;
 
         for (let page = 1; page <= maxPages && hasMore && !stoppedTt; page++) {
-          ttStatusEl.textContent = `Menarik halaman ${page}/${maxPages}... (${totalComments} komentar, ${found.size} link)`;
+          ttStatusEl.textContent = `Menarik komentar hal ${page}/${maxPages}... (${totalComments} komen, ${replyQueue.length} punya balasan, ${found.size} link)`;
           const res = await fetch('/api/tiktok', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -400,6 +421,19 @@
           const picked = onlyWa ? data.waLinks : data.allLinks;
           (picked || []).forEach(u => found.add(u));
 
+          if (wantReplies && Array.isArray(data.replyTargets)) {
+            for (const rt of data.replyTargets) {
+              if (rt.commentId && !seenCommentIds.has(rt.commentId)) {
+                seenCommentIds.add(rt.commentId);
+                replyQueue.push({
+                  commentId: rt.commentId,
+                  videoId: rt.videoId || globalVideoId,
+                  replyTotal: rt.replyTotal || 1
+                });
+              }
+            }
+          }
+
           cursor = data.nextCursor || 0;
           hasMore = Boolean(data.hasMore);
 
@@ -411,19 +445,84 @@
           }
         }
 
+        // Tahap B: Buka "Lihat balasan" untuk komentar yang punya balasan
+        if (wantReplies && replyQueue.length > 0 && !stoppedTt) {
+          const limitThreads = Math.min(replyQueue.length, maxReplyThreads);
+          let consecutiveFails = 0;
+
+          await sleep(1200);
+
+          for (let i = 0; i < limitThreads && !stoppedTt; i++) {
+            const target = replyQueue[i];
+            let rCursor = 0;
+            let rHasMore = true;
+            let rPage = 0;
+
+            // Maks 3 halaman balasan per komentar (~150 balasan/komentar)
+            while (rHasMore && rPage < 3 && !stoppedTt) {
+              rPage++;
+              ttStatusEl.textContent = `Membuka balasan ${i + 1}/${limitThreads}... (${totalReplies} balasan dibaca, ${found.size} link)`;
+
+              const rRes = await fetch('/api/tiktok', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  url,
+                  action: 'replies',
+                  videoId: target.videoId || globalVideoId,
+                  commentId: target.commentId,
+                  cursor: rCursor
+                })
+              });
+              const rData = await rRes.json();
+
+              if (!rRes.ok) {
+                consecutiveFails++;
+                replyError = rData.error || 'Endpoint balasan gagal';
+                break;
+              }
+
+              consecutiveFails = 0;
+              totalReplies += rData.replyCount || 0;
+              const picked = onlyWa ? rData.waLinks : rData.allLinks;
+              (picked || []).forEach(u => found.add(u));
+
+              rCursor = rData.nextCursor || 0;
+              rHasMore = Boolean(rData.hasMore);
+
+              inputEl.value = Array.from(found).join('\n');
+              statTotal.textContent = found.size;
+
+              if (rHasMore && rPage < 3 && !stoppedTt) {
+                await sleep(1200);
+              }
+            }
+
+            replyThreadsDone = i + 1;
+
+            // Jika gagal 3x berturut-turut, hentikan agar tidak buang waktu
+            if (consecutiveFails >= 3) {
+              break;
+            }
+
+            if (i + 1 < limitThreads && !stoppedTt) {
+              await sleep(1200);
+            }
+          }
+        }
+
         const finalArr = Array.from(found);
         inputEl.value = finalArr.join('\n');
         statTotal.textContent = finalArr.length;
 
-        const reason = apiError
-          ? `terhenti di hal ${pagesDone + 1}: ${apiError}`
-          : stoppedTt
-            ? 'dihentikan manual'
-            : hasMore
-              ? 'batas maks halaman tercapai (masih ada komentar, naikkan Maks halaman)'
-              : 'semua komentar utama dari API sudah habis';
+        const notes = [];
+        if (stoppedTt) notes.push('dihentikan manual');
+        if (apiError) notes.push(`komentar stop: ${apiError}`);
+        if (replyError) notes.push(`balasan stop: ${replyError}`);
+        if (!stoppedTt && !apiError && hasMore) notes.push('maks halaman tercapai');
 
-        ttStatusEl.textContent = `Selesai (${pagesDone} hal, ${reason})! Membaca ${totalComments} komentar dan menemukan ${finalArr.length} link unik.`;
+        const noteStr = notes.length ? ` (${notes.join(' | ')})` : '';
+        ttStatusEl.textContent = `Selesai${noteStr}! Membaca ${totalComments} komentar utama (${pagesDone} hal) + ${totalReplies} balasan (${replyThreadsDone}/${replyQueue.length} thread) -> ${finalArr.length} link unik.`;
 
         if (finalArr.length) {
           if (onlyWa && ttAutoCheckEl.checked) {
