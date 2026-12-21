@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Link Finder & WA Group Checker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
+      --pink: #ec4899;
+      --pink-hover: #db2777;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .sub { color: var(--muted); margin: 0 0 20px; font-size: 0.92rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 10px;
+      font-size: 0.98rem;
+    }
+    input[type="url"], input[type="number"], textarea {
+      width: 100%;
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.85rem;
+    }
+    textarea { min-height: 160px; resize: vertical; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .row input[type="url"] { flex: 1; min-width: 220px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-right: auto;
+      align-items: center;
+    }
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .pages-input {
+      width: 64px !important;
+      padding: 5px 8px !important;
+      text-align: center;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #052e16; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-blue:hover { background: var(--blue-hover); }
+    .btn-pink { background: var(--pink); color: #fff; }
+    .btn-pink:hover { background: var(--pink-hover); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-secondary:hover { background: #475569; }
+    .status-line {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .progress-wrap {
+      height: 10px;
+      background: #0b1220;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0 8px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .stats strong { color: var(--text); }
+    .list {
+      display: grid;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      margin-top: 12px;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .item-num {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-width: 26px;
+      text-align: right;
+    }
+    .item img {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #1e293b;
+      flex-shrink: 0;
+    }
+    .item-info { min-width: 0; }
+    .item-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-url {
+      font-size: 0.8rem;
+      color: var(--accent);
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>TikTok Link Finder &amp; WA Checker</h1>
+    <p class="sub">Tempel link video TikTok untuk menarik link dari caption &amp; komentar, atau tempel teks mentah langsung di bawahnya.</p>
+
+    <div class="card">
+      <span class="card-title">1. Ambil Link dari Video TikTok</span>
+      <div class="row">
+        <input type="url" id="tiktokUrl" placeholder="https://vt.tiktok.com/... atau https://www.tiktok.com/@user/video/..." />
+        <button id="btnStopTt" class="btn-danger hidden">Stop</button>
+        <button id="btnFetchTt" class="btn-pink">Ambil Komentar</button>
+      </div>
+      <div class="controls">
+        <div class="options">
+          <label class="check">
+            <input type="checkbox" id="ttOnlyWa" checked />
+            Khusus link grup WA (matikan untuk semua https://)
+          </label>
+          <label class="check">
+            Maks halaman:
+            <input type="number" id="ttMaxPages" class="pages-input" value="5" min="1" max="30" />
+          </label>
+          <label class="check">
+            <input type="checkbox" id="ttAutoCheck" checked />
+            Otomatis cek aktif WA setelah selesai
+          </label>
+        </div>
+      </div>
+      <div id="ttStatus" class="status-line">Siap. 1 halaman = ~50 komentar (jeda 1,2 detik antar halaman agar aman dari limit).</div>
+    </div>
+
+    <div class="card">
+      <span class="card-title">2. Daftar Link / Teks Mentah</span>
+      <textarea id="inputLinks" placeholder="Link dari TikTok akan otomatis masuk ke sini, atau tempel teks promosi berantakan langsung di sini..."></textarea>
+      <div class="controls">
+        <div class="options">
+          <label class="check">
+            <input type="checkbox" id="requirePic" checked />
+            Wajib ada foto profil
+          </label>
+          <label class="check">
+            <input type="checkbox" id="useNumbering" checked />
+            Pakai nomor (1. 2. 3.)
+          </label>
+        </div>
+        <button id="btnCleanOnly" class="btn-blue">Rapikan Saja</button>
+        <button id="btnStop" class="btn-danger hidden">Stop</button>
+        <button id="btnStart" class="btn-primary">Rapikan &amp; Cek Aktif WA</button>
+      </div>
+
+      <div class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+      <div class="stats">
+        <span>Link ditemukan: <strong id="statTotal">0</strong></span>
+        <span>Dicek: <strong id="statDone">0</strong></span>
+        <span>Aktif: <strong id="statValid">0</strong></span>
+        <span>Mati/Invalid: <strong id="statDead">0</strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="controls" style="margin-top:0; margin-bottom:10px;">
+        <strong id="outputTitle" style="margin-right:auto;">Hasil Link (Siap Copy)</strong>
+        <button id="btnCopy" class="btn-secondary">Copy Hasil</button>
+        <button id="btnDownload" class="btn-secondary">Download .txt</button>
+      </div>
+      <textarea id="outputLinks" readonly placeholder="1. https://...&#10;2. https://..."></textarea>
+    </div>
+
+    <div class="card">
+      <strong>Preview Grup WA Aktif</strong>
+      <div id="previewList" class="list"></div>
+    </div>
+  </div>
+
+  <script>
+    const tiktokUrlEl = document.getElementById('tiktokUrl');
+    const ttOnlyWaEl = document.getElementById('ttOnlyWa');
+    const ttMaxPagesEl = document.getElementById('ttMaxPages');
+    const ttAutoCheckEl = document.getElementById('ttAutoCheck');
+    const ttStatusEl = document.getElementById('ttStatus');
+    const btnFetchTt = document.getElementById('btnFetchTt');
+    const btnStopTt = document.getElementById('btnStopTt');
+
+    const inputEl = document.getElementById('inputLinks');
+    const outputEl = document.getElementById('outputLinks');
+    const outputTitleEl = document.getElementById('outputTitle');
+    const previewEl = document.getElementById('previewList');
+    const requirePicEl = document.getElementById('requirePic');
+    const useNumberingEl = document.getElementById('useNumbering');
+    const btnStart = document.getElementById('btnStart');
+    const btnCleanOnly = document.getElementById('btnCleanOnly');
+    const btnStop = document.getElementById('btnStop');
+    const btnCopy = document.getElementById('btnCopy');
+    const btnDownload = document.getElementById('btnDownload');
+    const progressBar = document.getElementById('progressBar');
+
+    const statTotal = document.getElementById('statTotal');
+    const statDone = document.getElementById('statDone');
+    const statValid = document.getElementById('statValid');
+    const statDead = document.getElementById('statDead');
+
+    let stopped = false;
+    let stoppedTt = false;
+    let currentOutputUrls = [];
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    function extractWaLinks(raw) {
+      const regex = /(?:https?:\/\/)?(?:www\.)?chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{15,35})/gi;
+      const seen = new Set();
+      const cleaned = [];
+      let m;
+      while ((m = regex.exec(raw)) !== null) {
+        const cleanUrl = `https://chat.whatsapp.com/${m[1]}`;
+        if (!seen.has(cleanUrl)) {
+          seen.add(cleanUrl);
+          cleaned.push(cleanUrl);
+        }
+      }
+      return cleaned;
+    }
+
+    function extractAllHttpsLinks(raw) {
+      const seen = new Set(extractWaLinks(raw));
+      const urlRe = /https?:\/\/[^\s"'<>()]+/gi;
+      let m;
+      while ((m = urlRe.exec(raw)) !== null) {
+        const clean = m[0].replace(/[.,!?;:)\]]+$/, '');
+        if (!/chat\.whatsapp\.com/i.test(clean)) {
+          seen.add(clean);
+        }
+      }
+      return Array.from(seen);
+    }
+
+    function renderOutput() {
+      if (useNumberingEl.checked) {
+        outputEl.value = currentOutputUrls.map((url, idx) => `${idx + 1}. ${url}`).join('\n');
+      } else {
+        outputEl.value = currentOutputUrls.join('\n');
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function appendPreview(item, index) {
+      const div = document.createElement('div');
+      div.className = 'item';
+      const fallbackImg = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="%23334155"/></svg>';
+      div.innerHTML = `
+        <div class="item-num">${index}.</div>
+        <img src="${item.image || fallbackImg}" referrerpolicy="no-referrer" onerror="this.src='${fallbackImg}'" alt="" />
+        <div class="item-info">
+          <div class="item-title">${escapeHtml(item.title)}</div>
+          <a class="item-url" href="${item.url}" target="_blank" rel="noopener">${item.url}</a>
+        </div>
+      `;
+      previewEl.appendChild(div);
+    }
+
+    // --- 1. TARIK LINK DARI TIKTOK ---
+    btnFetchTt.addEventListener('click', async () => {
+      const url = tiktokUrlEl.value.trim();
+      if (!url || !/tiktok\.com/i.test(url)) {
+        return alert('Tempel link video TikTok yang valid terlebih dahulu.');
+      }
+
+      stoppedTt = false;
+      btnFetchTt.disabled = true;
+      btnStopTt.classList.remove('hidden');
+
+      const maxPages = Math.max(1, Math.min(30, Number(ttMaxPagesEl.value) || 5));
+      const onlyWa = ttOnlyWaEl.checked;
+      const found = new Set();
+      let totalComments = 0;
+
+      try {
+        ttStatusEl.textContent = 'Membaca caption video...';
+        const infoRes = await fetch('/api/tiktok', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, action: 'info' })
+        });
+        const infoData = await infoRes.json();
+        if (infoRes.ok) {
+          const picked = onlyWa ? infoData.waLinks : infoData.allLinks;
+          (picked || []).forEach(u => found.add(u));
+        }
+
+        await sleep(1200);
+
+        let cursor = 0;
+        let hasMore = true;
+
+        for (let page = 1; page <= maxPages && hasMore && !stoppedTt; page++) {
+          ttStatusEl.textContent = `Menarik komentar halaman ${page}/${maxPages}... (Ditemukan ${found.size} link)`;
+          const res = await fetch('/api/tiktok', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url, action: 'comments', cursor })
+          });
+          const data = await res.json();
+
+          if (!res.ok) {
+            ttStatusEl.textContent = `Terhenti di halaman ${page}: ${data.error || 'Gagal memuat komentar'}`;
+            break;
+          }
+
+          totalComments += data.commentCount || 0;
+          const picked = onlyWa ? data.waLinks : data.allLinks;
+          (picked || []).forEach(u => found.add(u));
+
+          cursor = data.nextCursor || 0;
+          hasMore = Boolean(data.hasMore);
+
+          inputEl.value = Array.from(found).join('\n');
+          statTotal.textContent = found.size;
+
+          if (hasMore && page < maxPages && !stoppedTt) {
+            await sleep(1200);
+          }
+        }
+
+        const finalArr = Array.from(found);
+        inputEl.value = finalArr.join('\n');
+        statTotal.textContent = finalArr.length;
+        ttStatusEl.textContent = `Selesai! Membaca ${totalComments} komentar dan menemukan ${finalArr.length} link unik.`;
+
+        if (finalArr.length) {
+          if (onlyWa && ttAutoCheckEl.checked) {
+            btnFetchTt.disabled = false;
+            btnStopTt.classList.add('hidden');
+            await runWaCheck();
+            return;
+          } else {
+            currentOutputUrls = finalArr;
+            outputTitleEl.textContent = `Hasil Link dari TikTok (${finalArr.length} link)`;
+            renderOutput();
+          }
+        }
+      } catch (err) {
+        ttStatusEl.textContent = `Error: ${err.message}`;
+      }
+
+      btnFetchTt.disabled = false;
+      btnStopTt.classList.add('hidden');
+    });
+
+    btnStopTt.addEventListener('click', () => {
+      stoppedTt = true;
+    });
+
+    // --- 2. RAPIKAN & CEK LINK WA ---
+    inputEl.addEventListener('input', () => {
+      const list = ttOnlyWaEl.checked ? extractWaLinks(inputEl.value) : extractAllHttpsLinks(inputEl.value);
+      statTotal.textContent = list.length;
+    });
+
+    useNumberingEl.addEventListener('change', renderOutput);
+
+    btnCleanOnly.addEventListener('click', () => {
+      const links = ttOnlyWaEl.checked ? extractWaLinks(inputEl.value) : extractAllHttpsLinks(inputEl.value);
+      if (!links.length) return alert('Tidak ada link yang ditemukan.');
+
+      currentOutputUrls = links;
+      previewEl.innerHTML = '';
+      outputTitleEl.textContent = `Hasil Link Rapi (${links.length} link)`;
+      statTotal.textContent = links.length;
+      statDone.textContent = '0';
+      statValid.textContent = '0';
+      statDead.textContent = '0';
+      progressBar.style.width = '100%';
+      renderOutput();
+    });
+
+    async function runWaCheck() {
+      const links = extractWaLinks(inputEl.value);
+      if (!links.length) return alert('Tidak ada link chat.whatsapp.com yang ditemukan.');
+
+      stopped = false;
+      currentOutputUrls = [];
+      outputEl.value = '';
+      previewEl.innerHTML = '';
+      outputTitleEl.textContent = 'Hasil Link WA Aktif (Siap Copy)';
+
+      let done = 0;
+      let dead = 0;
+      const mustHavePic = requirePicEl.checked;
+
+      statTotal.textContent = links.length;
+      statDone.textContent = '0';
+      statValid.textContent = '0';
+      statDead.textContent = '0';
+      progressBar.style.width = '0%';
+
+      btnStart.disabled = true;
+      btnCleanOnly.disabled = true;
+      btnStop.classList.remove('hidden');
+
+      const BATCH_SIZE = 5;
+
+      for (let i = 0; i < links.length; i += BATCH_SIZE) {
+        if (stopped) break;
+
+        const batch = links.slice(i, i + BATCH_SIZE);
+        try {
+          const res = await fetch('/api/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ urls: batch })
+          });
+          const data = await res.json();
+          const results = data.results || [];
+
+          for (const r of results) {
+            const isActive = r.ok && r.hasTitle && (!mustHavePic || r.hasPic);
+            if (isActive) {
+              currentOutputUrls.push(r.url);
+              renderOutput();
+              appendPreview(r, currentOutputUrls.length);
+            } else {
+              dead++;
+            }
+          }
+        } catch {
+          dead += batch.length;
+        }
+
+        done += batch.length;
+        statDone.textContent = done;
+        statValid.textContent = currentOutputUrls.length;
+        statDead.textContent = dead;
+        progressBar.style.width = `${Math.round((done / links.length) * 100)}%`;
+
+        if (i + BATCH_SIZE < links.length && !stopped) {
+          await sleep(300);
+        }
+      }
+
+      btnStart.disabled = false;
+      btnCleanOnly.disabled = false;
+      btnStop.classList.add('hidden');
+    }
+
+    btnStart.addEventListener('click', runWaCheck);
+    btnStop.addEventListener('click', () => { stopped = true; });
+
+    btnCopy.addEventListener('click', async () => {
+      if (!outputEl.value) return;
+      await navigator.clipboard.writeText(outputEl.value);
+      btnCopy.textContent = 'Tersalin!';
+      setTimeout(() => (btnCopy.textContent = 'Copy Hasil'), 1500);
+    });
+
+    btnDownload.addEventListener('click', () => {
+      if (!outputEl.value) return;
+      const blob = new Blob([outputEl.value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'hasil-link.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+  </script>
+</body>
+</html>
