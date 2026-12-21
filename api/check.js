@@ -11,7 +11,8 @@ const INVALID_TITLES = new Set([
   'share on whatsapp'
 ]);
 
-const WA_LINK_REGEX = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{15,35}$/;
+// Terima full link WhatsApp termasuk parameter seperti ?s=cl&p=a&iam=2 tanpa memotongnya
+const WA_FULL_LINK_REGEX = /^https:\/\/chat\.whatsapp\.com\/[^\s]+$/i;
 
 function decodeEntities(str) {
   return str
@@ -32,24 +33,23 @@ function getMeta(html, prop) {
 }
 
 async function inspectUrl(rawUrl) {
-  const url = String(rawUrl || '')
+  const fullUrl = String(rawUrl || '')
     .trim()
-    .replace(/^https?:\/\//i, 'https://')
-    .split(/[?#]/)[0];
+    .replace(/^https:\/\//i, 'https://');
 
-  if (!WA_LINK_REGEX.test(url)) {
-    return { url, ok: false, hasTitle: false, hasPic: false, title: '', image: '' };
+  if (!WA_FULL_LINK_REGEX.test(fullUrl)) {
+    return { url: fullUrl, ok: false, hasTitle: false, hasPic: false, title: '', image: '' };
   }
 
   try {
-    const res = await fetch(url, {
+    const res = await fetch(fullUrl, {
       headers: HEADERS,
       redirect: 'follow',
       signal: AbortSignal.timeout(8000)
     });
 
     if (!res.ok) {
-      return { url, ok: false, hasTitle: false, hasPic: false, title: '', image: '' };
+      return { url: fullUrl, ok: false, hasTitle: false, hasPic: false, title: '', image: '' };
     }
 
     const html = await res.text();
@@ -60,7 +60,7 @@ async function inspectUrl(rawUrl) {
     const hasPic = Boolean(image) && image.includes('pps.whatsapp.net');
 
     return {
-      url,
+      url: fullUrl,
       ok: true,
       hasTitle,
       hasPic,
@@ -68,7 +68,7 @@ async function inspectUrl(rawUrl) {
       image: hasPic ? image : ''
     };
   } catch {
-    return { url, ok: false, hasTitle: false, hasPic: false, title: '', image: '' };
+    return { url: fullUrl, ok: false, hasTitle: false, hasPic: false, title: '', image: '' };
   }
 }
 

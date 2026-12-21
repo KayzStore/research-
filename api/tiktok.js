@@ -5,21 +5,17 @@ function extractLinksFromText(text) {
   const allLinks = new Set();
   if (!text) return { waLinks: [], allLinks: [] };
 
-  // Tangkap link WA normal maupun yang diberi spasi (contoh: chat . whatsapp . com / KODE)
-  const waRe = /(?:https?\s*:\s*\/\s*\/\s*)?(?:www\s*\.\s*)?chat\s*\.\s*whatsapp\s*\.\s*com\s*\/\s*(?:invite\s*\/\s*)?([A-Za-z0-9]{15,35})/gi;
+  // Ambil full link persis dari awal https:// sampai ketemu spasi/baris baru
+  const httpsRe = /https:\/\/[^\s]+/gi;
   let m;
-  while ((m = waRe.exec(text)) !== null) {
-    const clean = `https://chat.whatsapp.com/${m[1]}`;
-    waLinks.add(clean);
-    allLinks.add(clean);
-  }
-
-  // Tangkap semua link https:// atau http:// lainnya
-  const urlRe = /https?:\/\/[^\s"'<>()]+/gi;
-  while ((m = urlRe.exec(text)) !== null) {
-    const clean = m[0].replace(/[.,!?;:)\]]+$/, '');
-    if (!/chat\.whatsapp\.com/i.test(clean)) {
-      allLinks.add(clean);
+  while ((m = httpsRe.exec(text)) !== null) {
+    const fullUrl = m[0].replace(/^https:\/\//i, 'https://');
+    allLinks.add(fullUrl);
+    if (
+      fullUrl.toLowerCase().startsWith('https://chat.whatsapp.com/') &&
+      fullUrl.length > 'https://chat.whatsapp.com/'.length
+    ) {
+      waLinks.add(fullUrl);
     }
   }
 
