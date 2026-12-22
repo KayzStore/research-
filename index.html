@@ -1,275 +1,845 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikTok Link Finder & WA Group Checker</title>
+  <title>WA Group &amp; TikTok Link Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #22c55e;
-      --accent-hover: #16a34a;
-      --blue: #3b82f6;
-      --blue-hover: #2563eb;
-      --pink: #ec4899;
-      --pink-hover: #db2777;
-      --danger: #ef4444;
+      --bg: #0c0d10;
+      --surface: #14161b;
+      --surface-2: #1b1e25;
+      --input: #0f1115;
+      --border: #262a34;
+      --border-strong: #353b48;
+      --text: #f3f4f6;
+      --text-2: #9ca3af;
+      --text-3: #6b7280;
+      --accent: #1ea952;
+      --accent-hover: #178f44;
+      --accent-soft: rgba(30, 169, 82, 0.13);
+      --accent-text: #4ade80;
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.13);
+      --danger-text: #f87171;
+      --warn-soft: rgba(245, 158, 11, 0.13);
+      --warn-text: #fbbf24;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --radius: 12px;
+      --radius-sm: 8px;
     }
+
+    [data-theme="light"] {
+      --bg: #f4f4f1;
+      --surface: #ffffff;
+      --surface-2: #f8f8f6;
+      --input: #fbfbfa;
+      --border: #e4e4df;
+      --border-strong: #cfcfc8;
+      --text: #16181d;
+      --text-2: #525866;
+      --text-3: #7d8492;
+      --accent: #15803d;
+      --accent-hover: #166534;
+      --accent-soft: rgba(21, 128, 61, 0.09);
+      --accent-text: #15803d;
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.09);
+      --danger-text: #b91c1c;
+      --warn-soft: rgba(217, 119, 6, 0.1);
+      --warn-text: #b45309;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      padding: 24px 16px;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
-    .container { max-width: 860px; margin: 0 auto; }
-    h1 { margin: 0 0 6px; font-size: 1.5rem; }
-    .sub { color: var(--muted); margin: 0 0 20px; font-size: 0.92rem; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
     }
-    .card-title {
-      display: block;
-      font-weight: 700;
-      margin-bottom: 10px;
-      font-size: 0.98rem;
-    }
-    input[type="url"], textarea {
-      width: 100%;
-      background: #0b1220;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px 12px;
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 0.85rem;
-    }
-    textarea { min-height: 160px; resize: vertical; }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-    .row input[type="url"] { flex: 1; min-width: 220px; }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-top: 12px;
-    }
-    .options {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-right: auto;
-      align-items: center;
-    }
-    label.check {
+
+    .topbar-inner {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 12px 16px;
       display: flex;
       align-items: center;
-      gap: 7px;
-      font-size: 0.86rem;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    button {
-      border: none;
-      border-radius: 8px;
-      padding: 10px 15px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.88rem;
-    }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #052e16; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-blue { background: var(--blue); color: #fff; }
-    .btn-blue:hover { background: var(--blue-hover); }
-    .btn-pink { background: var(--pink); color: #fff; }
-    .btn-pink:hover { background: var(--pink-hover); }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-secondary { background: #334155; color: var(--text); }
-    .btn-secondary:hover { background: #475569; }
-    .status-line {
-      margin-top: 10px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .progress-wrap {
-      height: 10px;
-      background: #0b1220;
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 12px 0 8px;
-    }
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.2s ease;
-    }
-    .stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-    .stats strong { color: var(--text); }
-    .list {
-      display: grid;
-      gap: 8px;
-      max-height: 360px;
-      overflow-y: auto;
-      margin-top: 12px;
-    }
-    .item {
-      display: flex;
-      align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      background: #0b1220;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
     }
-    .item-num {
-      font-weight: 700;
-      font-size: 0.85rem;
-      color: var(--muted);
-      min-width: 26px;
-      text-align: right;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
-    .item img {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      object-fit: cover;
-      background: #1e293b;
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
       flex-shrink: 0;
     }
-    .item-info { min-width: 0; }
-    .item-title {
-      font-weight: 600;
-      font-size: 0.92rem;
+
+    .brand-text { min-width: 0; }
+    .brand-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .item-url {
-      font-size: 0.8rem;
-      color: var(--accent);
-      text-decoration: none;
-      word-break: break-all;
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--text-3);
+      margin: 0;
     }
-    .hidden { display: none; }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .theme-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .step-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-2);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .panel-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .field-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input[type="url"], textarea {
+      width: 100%;
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      transition: border-color 0.15s;
+    }
+
+    input[type="url"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .field-row input[type="url"] {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    textarea {
+      min-height: 148px;
+      resize: vertical;
+    }
+
+    textarea.output-area {
+      min-height: 210px;
+    }
+
+    .options-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.83rem;
+      color: var(--text-2);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chk input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .speed-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-2);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      padding: 5px 10px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-2);
+      border: none;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-solid {
+      background: var(--text);
+      color: var(--bg);
+    }
+    .btn-solid:hover:not(:disabled) { opacity: 0.9; }
+
+    .btn-outline {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover:not(:disabled) { border-color: var(--border-strong); }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.79rem;
+    }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.81rem;
+      color: var(--text-2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-3);
+      flex-shrink: 0;
+    }
+    .status-dot.busy {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.73rem;
+      color: var(--text-3);
+      display: block;
+    }
+
+    .stat-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.08rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .stat-val.ok { color: var(--accent-text); }
+    .stat-val.bad { color: var(--danger-text); }
+
+    .progress-track {
+      height: 6px;
+      background: var(--input);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.22s ease;
+    }
+
+    .check-note {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--text-3);
+      min-height: 1.2em;
+    }
+
+    /* --- SLIDE PAGINATION (MAX 50 PER SLIDE) --- */
+    .slide-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .slide-meta {
+      font-size: 0.82rem;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .slide-meta strong { color: var(--text); }
+
+    .slide-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slide-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+
+    .slide-pill {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--input);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .slide-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .slide-pill.copied:not(.active) {
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .next-slide-callout {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px solid rgba(30, 169, 82, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    /* --- PREVIEW & INVALID TABS --- */
+    .tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-2);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .list-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 12px;
+      font-size: 0.83rem;
+      color: var(--text-3);
+    }
+
+    .row-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .row-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-3);
+      min-width: 26px;
+      text-align: right;
+    }
+
+    .row-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--input);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .row-info { min-width: 0; flex: 1; }
+
+    .row-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-url {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--accent-text);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-url:hover { text-decoration: underline; }
+
+    .reason-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .reason-pill.dead {
+      background: var(--danger-soft);
+      color: var(--danger-text);
+    }
+    .reason-pill.warn {
+      background: var(--warn-soft);
+      color: var(--warn-text);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel-head { padding: 12px 14px; }
+      .panel-body { padding: 14px; }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .btn-group { width: 100%; }
+      .btn-group .btn { flex: 1; }
+      .field-row .btn { width: 100%; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>TikTok Link Finder &amp; WA Checker</h1>
-    <p class="sub">Ambil full link (dari <code>https://</code> sampai ketemu spasi/baris baru, termasuk <code>?s=cl&amp;p=a&amp;iam=2</code>) dari komentar TikTok atau teks mentah.</p>
-
-    <div class="card">
-      <span class="card-title">1. Ambil Semua Link dari Video TikTok</span>
-      <div class="row">
-        <input type="url" id="tiktokUrl" placeholder="https://vt.tiktok.com/... atau https://www.tiktok.com/@user/video/..." />
-        <button id="btnStopTt" class="btn-danger hidden">Stop</button>
-        <button id="btnFetchTt" class="btn-pink">Ambil Semua Komentar</button>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">WA Group &amp; TikTok Link Tool</h1>
+          <p class="brand-sub">Ekstrak full link, cek profil grup pelan &amp; akurat, salin per 50 link</p>
+        </div>
       </div>
-      <div class="controls">
-        <div class="options">
-          <label class="check">
+      <button id="btnTheme" class="theme-btn" type="button">Mode Terang</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- PANEL 01: TIKTOK -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title-group">
+          <span class="step-badge">01</span>
+          <h2 class="panel-title">Ambil Link dari Komentar TikTok</h2>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="field-row">
+          <input type="url" id="tiktokUrl" placeholder="Tempel link video TikTok (https://vt.tiktok.com/...)" />
+          <button id="btnStopTt" class="btn btn-danger hidden" type="button">Stop</button>
+          <button id="btnFetchTt" class="btn btn-solid" type="button">Ambil Semua Komentar</button>
+        </div>
+        <div class="options-bar">
+          <label class="chk">
             <input type="checkbox" id="ttOnlyWa" checked />
-            Khusus link grup WA (matikan untuk semua https://)
+            Khusus link grup WA
           </label>
-          <label class="check">
+          <label class="chk">
             <input type="checkbox" id="ttFetchReplies" checked />
-            Buka semua balasan komentar (Lihat balasan)
+            Buka semua balasan komentar
           </label>
-          <label class="check">
+          <label class="chk">
             <input type="checkbox" id="ttAutoCheck" checked />
             Otomatis cek aktif WA setelah selesai
           </label>
         </div>
+        <div class="status-box">
+          <span id="ttDot" class="status-dot"></span>
+          <span id="ttStatus">Siap menarik komentar &amp; balasan dari video TikTok.</span>
+        </div>
       </div>
-      <div id="ttStatus" class="status-line">Siap. Otomatis lanjut baca semua halaman komentar sampai habis — tekan Stop kapan saja.</div>
-    </div>
+    </section>
 
-    <div class="card">
-      <span class="card-title">2. Daftar Link / Teks Mentah</span>
-      <textarea id="inputLinks" placeholder="Contoh: link:https://chat.whatsapp.com/CDZYp9vhkPK13iEGJy4RDa?s=cl&amp;p=a&amp;iam=2"></textarea>
-      <div class="controls">
-        <div class="options">
-          <label class="check">
+    <!-- PANEL 02: INPUT & CEK -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title-group">
+          <span class="step-badge">02</span>
+          <h2 class="panel-title">Daftar Link / Teks Mentah</h2>
+        </div>
+        <button id="btnClearInput" class="btn btn-outline btn-sm" type="button">Bersihkan</button>
+      </div>
+      <div class="panel-body">
+        <textarea id="inputLinks" placeholder="Tempel teks promosi berantakan atau hasil dari TikTok di sini...&#10;Contoh: link:https://chat.whatsapp.com/CDZYp9vhkPK13iEGJy4RDa?s=cl&amp;p=a&amp;iam=2"></textarea>
+
+        <div class="options-bar">
+          <label class="chk">
             <input type="checkbox" id="requirePic" checked />
             Wajib ada foto profil
           </label>
-          <label class="check">
+          <label class="chk">
             <input type="checkbox" id="useNumbering" checked />
             Pakai nomor (1. 2. 3.)
           </label>
         </div>
-        <button id="btnCleanOnly" class="btn-blue">Rapikan Saja</button>
-        <button id="btnStop" class="btn-danger hidden">Stop</button>
-        <button id="btnStart" class="btn-primary">Rapikan &amp; Cek Aktif WA</button>
-      </div>
 
-      <div class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
-      <div class="stats">
-        <span>Link ditemukan: <strong id="statTotal">0</strong></span>
-        <span>Dicek: <strong id="statDone">0</strong></span>
-        <span>Aktif: <strong id="statValid">0</strong></span>
-        <span>Mati/Invalid: <strong id="statDead">0</strong></span>
-      </div>
-    </div>
+        <div class="toolbar">
+          <div class="speed-group">
+            <span>Tempo cek:</span>
+            <div class="segmented" role="group" aria-label="Kecepatan pengecekan">
+              <button type="button" id="speedSlow" class="active">Santai &amp; Akurat</button>
+              <button type="button" id="speedNormal">Normal</button>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button id="btnCleanOnly" class="btn btn-outline" type="button">Rapikan Saja</button>
+            <button id="btnStop" class="btn btn-danger hidden" type="button">Stop</button>
+            <button id="btnStart" class="btn btn-primary" type="button">Rapikan &amp; Cek Aktif</button>
+          </div>
+        </div>
 
-    <div class="card">
-      <div class="controls" style="margin-top:0; margin-bottom:10px;">
-        <strong id="outputTitle" style="margin-right:auto;">Hasil Full Link (Siap Copy)</strong>
-        <button id="btnCopy" class="btn-secondary">Copy Hasil</button>
-        <button id="btnDownload" class="btn-secondary">Download .txt</button>
-      </div>
-      <textarea id="outputLinks" readonly placeholder="1. https://chat.whatsapp.com/...&#10;2. https://chat.whatsapp.com/..."></textarea>
-    </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Link Ditemukan</span>
+            <span id="statTotal" class="stat-val">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Sudah Dicek</span>
+            <span id="statDone" class="stat-val">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Aktif</span>
+            <span id="statValid" class="stat-val ok">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Invalid / Lewat</span>
+            <span id="statDead" class="stat-val bad">0</span>
+          </div>
+        </div>
 
-    <div class="card">
-      <strong>Preview Grup WA Aktif</strong>
-      <div id="previewList" class="list"></div>
-    </div>
-  </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill"></div>
+        </div>
+        <div id="checkStatus" class="check-note">Mode Santai mengecek 1 link per waktu dengan jeda &amp; coba ulang otomatis agar link aktif tidak salah masuk invalid.</div>
+      </div>
+    </section>
+
+    <!-- PANEL 03: HASIL PER 50 LINK (SLIDE) -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title-group">
+          <span class="step-badge">03</span>
+          <h2 id="outputTitle" class="panel-title">Hasil Full Link (Maks 50 per Slide)</h2>
+        </div>
+        <div class="btn-group">
+          <button id="btnCopySlide" class="btn btn-primary btn-sm" type="button">Copy Slide 1</button>
+          <button id="btnDownload" class="btn btn-outline btn-sm" type="button">Download Semua (.txt)</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="slideBar" class="slide-bar hidden">
+          <div class="slide-top">
+            <div id="slideMeta" class="slide-meta">Slide 1 dari 1</div>
+            <div class="slide-nav">
+              <button id="btnPrevSlide" class="btn btn-outline btn-sm" type="button">&larr; Sebelumnya</button>
+              <button id="btnNextSlide" class="btn btn-outline btn-sm" type="button">Selanjutnya &rarr;</button>
+            </div>
+          </div>
+          <div id="slidePills" class="slide-pills"></div>
+        </div>
+
+        <textarea id="outputLinks" class="output-area" readonly placeholder="1. https://chat.whatsapp.com/...&#10;2. https://chat.whatsapp.com/..."></textarea>
+
+        <div id="nextSlideCallout" class="next-slide-callout hidden">
+          <span id="calloutText"></span>
+          <button id="btnGoNextSlide" class="btn btn-primary btn-sm" type="button">Buka Slide Berikutnya &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 04: PREVIEW & CEK ULANG INVALID -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="tabs">
+          <button id="tabActive" class="tab-btn active" type="button">Grup Aktif (0)</button>
+          <button id="tabInvalid" class="tab-btn" type="button">Invalid / Dilewati (0)</button>
+        </div>
+        <button id="btnRecheckInvalid" class="btn btn-outline btn-sm hidden" type="button">Cek Ulang Invalid</button>
+      </div>
+      <div class="panel-body">
+        <div id="previewList" class="list-scroll">
+          <div class="empty-state">Belum ada grup aktif yang ditampilkan.</div>
+        </div>
+        <div id="invalidList" class="list-scroll hidden">
+          <div class="empty-state">Belum ada link invalid.</div>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script>
+    const SLIDE_SIZE = 50;
+
+    // Theme
+    const btnTheme = document.getElementById('btnTheme');
+    const savedTheme = localStorage.getItem('wa_tool_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    btnTheme.textContent = savedTheme === 'dark' ? 'Mode Terang' : 'Mode Gelap';
+    btnTheme.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('wa_tool_theme', next);
+      btnTheme.textContent = next === 'dark' ? 'Mode Terang' : 'Mode Gelap';
+    });
+
+    // Elements
     const tiktokUrlEl = document.getElementById('tiktokUrl');
     const ttOnlyWaEl = document.getElementById('ttOnlyWa');
     const ttFetchRepliesEl = document.getElementById('ttFetchReplies');
     const ttAutoCheckEl = document.getElementById('ttAutoCheck');
     const ttStatusEl = document.getElementById('ttStatus');
+    const ttDotEl = document.getElementById('ttDot');
     const btnFetchTt = document.getElementById('btnFetchTt');
     const btnStopTt = document.getElementById('btnStopTt');
 
     const inputEl = document.getElementById('inputLinks');
-    const outputEl = document.getElementById('outputLinks');
-    const outputTitleEl = document.getElementById('outputTitle');
-    const previewEl = document.getElementById('previewList');
+    const btnClearInput = document.getElementById('btnClearInput');
     const requirePicEl = document.getElementById('requirePic');
     const useNumberingEl = document.getElementById('useNumbering');
+    const speedSlowBtn = document.getElementById('speedSlow');
+    const speedNormalBtn = document.getElementById('speedNormal');
     const btnStart = document.getElementById('btnStart');
     const btnCleanOnly = document.getElementById('btnCleanOnly');
     const btnStop = document.getElementById('btnStop');
-    const btnCopy = document.getElementById('btnCopy');
-    const btnDownload = document.getElementById('btnDownload');
+    const checkStatusEl = document.getElementById('checkStatus');
     const progressBar = document.getElementById('progressBar');
 
     const statTotal = document.getElementById('statTotal');
@@ -277,11 +847,57 @@
     const statValid = document.getElementById('statValid');
     const statDead = document.getElementById('statDead');
 
+    const outputEl = document.getElementById('outputLinks');
+    const outputTitleEl = document.getElementById('outputTitle');
+    const btnCopySlide = document.getElementById('btnCopySlide');
+    const btnDownload = document.getElementById('btnDownload');
+    const slideBar = document.getElementById('slideBar');
+    const slideMeta = document.getElementById('slideMeta');
+    const slidePills = document.getElementById('slidePills');
+    const btnPrevSlide = document.getElementById('btnPrevSlide');
+    const btnNextSlide = document.getElementById('btnNextSlide');
+    const nextSlideCallout = document.getElementById('nextSlideCallout');
+    const calloutText = document.getElementById('calloutText');
+    const btnGoNextSlide = document.getElementById('btnGoNextSlide');
+
+    const tabActive = document.getElementById('tabActive');
+    const tabInvalid = document.getElementById('tabInvalid');
+    const btnRecheckInvalid = document.getElementById('btnRecheckInvalid');
+    const previewEl = document.getElementById('previewList');
+    const invalidEl = document.getElementById('invalidList');
+
+    // State
+    let checkMode = 'slow'; // 'slow' (1 link/req + 800ms) | 'normal' (2 link/req + 600ms)
     let stopped = false;
     let stoppedTt = false;
+    let isChecking = false;
+
     let currentOutputUrls = [];
+    let activeRecords = [];
+    let invalidRecords = [];
+    let currentSlide = 1;
+    let copiedSlides = new Set();
 
     const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    speedSlowBtn.addEventListener('click', () => {
+      checkMode = 'slow';
+      speedSlowBtn.classList.add('active');
+      speedNormalBtn.classList.remove('active');
+      checkStatusEl.textContent = 'Mode Santai: 1 link per waktu + jeda 0,8 detik + coba ulang otomatis (paling akurat).';
+    });
+
+    speedNormalBtn.addEventListener('click', () => {
+      checkMode = 'normal';
+      speedNormalBtn.classList.add('active');
+      speedSlowBtn.classList.remove('active');
+      checkStatusEl.textContent = 'Mode Normal: 2 link per batch + jeda 0,6 detik + coba ulang otomatis jika timeout.';
+    });
+
+    btnClearInput.addEventListener('click', () => {
+      inputEl.value = '';
+      updateDetectedCount();
+    });
 
     // Ambil full link persis dari awal https:// sampai ketemu spasi/baris baru
     function extractAllHttpsLinks(raw) {
@@ -307,36 +923,207 @@
       );
     }
 
-    function renderOutput() {
-      if (useNumberingEl.checked) {
-        outputEl.value = currentOutputUrls.map((url, idx) => `${idx + 1}. ${url}`).join('\n');
-      } else {
-        outputEl.value = currentOutputUrls.join('\n');
-      }
-    }
-
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, c => ({
+      return String(str || '').replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[c]));
     }
 
-    function appendPreview(item, index) {
-      const div = document.createElement('div');
-      div.className = 'item';
-      const fallbackImg = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="%23334155"/></svg>';
-      div.innerHTML = `
-        <div class="item-num">${index}.</div>
-        <img src="${item.image || fallbackImg}" referrerpolicy="no-referrer" onerror="this.src='${fallbackImg}'" alt="" />
-        <div class="item-info">
-          <div class="item-title">${escapeHtml(item.title)}</div>
-          <a class="item-url" href="${item.url}" target="_blank" rel="noopener">${item.url}</a>
-        </div>
-      `;
-      previewEl.appendChild(div);
+    function formatUrls(list, startIndex = 0) {
+      if (useNumberingEl.checked) {
+        return list.map((url, idx) => `${startIndex + idx + 1}. ${url}`).join('\n');
+      }
+      return list.join('\n');
     }
 
-    // --- 1. TARIK SEMUA LINK DARI TIKTOK (PAKSAI LANJUT CURSOR + RETRY + FALLBACK) ---
+    // --- SLIDE RENDERING (MAX 50 PER SLIDE) ---
+    function getTotalSlides() {
+      return Math.max(1, Math.ceil(currentOutputUrls.length / SLIDE_SIZE));
+    }
+
+    function getSlideRange(slideNum) {
+      const start = (slideNum - 1) * SLIDE_SIZE;
+      const end = Math.min(start + SLIDE_SIZE, currentOutputUrls.length);
+      return { start, end, items: currentOutputUrls.slice(start, end) };
+    }
+
+    function renderOutputSlides() {
+      const total = currentOutputUrls.length;
+      const totalSlides = getTotalSlides();
+      if (currentSlide > totalSlides) currentSlide = totalSlides;
+      if (currentSlide < 1) currentSlide = 1;
+
+      if (total === 0) {
+        outputEl.value = '';
+        slideBar.classList.add('hidden');
+        nextSlideCallout.classList.add('hidden');
+        btnCopySlide.textContent = 'Copy Slide 1';
+        return;
+      }
+
+      const { start, end, items } = getSlideRange(currentSlide);
+      outputEl.value = formatUrls(items, start);
+      btnCopySlide.textContent = `Copy Slide ${currentSlide} (${items.length})`;
+
+      if (total > SLIDE_SIZE) {
+        slideBar.classList.remove('hidden');
+        slideMeta.innerHTML = `<strong>Slide ${currentSlide}</strong> dari ${totalSlides} &middot; Link <strong>${start + 1}&ndash;${end}</strong> (Total ${total})`;
+        btnPrevSlide.disabled = currentSlide <= 1;
+        btnNextSlide.disabled = currentSlide >= totalSlides;
+
+        slidePills.innerHTML = '';
+        for (let s = 1; s <= totalSlides; s++) {
+          const r = getSlideRange(s);
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'slide-pill' + (s === currentSlide ? ' active' : '') + (copiedSlides.has(s) ? ' copied' : '');
+          const mark = copiedSlides.has(s) ? ' \u2713' : '';
+          pill.textContent = `Slide ${s} (${r.start + 1}-${r.end})${mark}`;
+          pill.addEventListener('click', () => {
+            currentSlide = s;
+            nextSlideCallout.classList.add('hidden');
+            renderOutputSlides();
+          });
+          slidePills.appendChild(pill);
+        }
+      } else {
+        slideBar.classList.add('hidden');
+        nextSlideCallout.classList.add('hidden');
+      }
+    }
+
+    btnPrevSlide.addEventListener('click', () => {
+      if (currentSlide > 1) {
+        currentSlide--;
+        nextSlideCallout.classList.add('hidden');
+        renderOutputSlides();
+      }
+    });
+
+    btnNextSlide.addEventListener('click', () => {
+      if (currentSlide < getTotalSlides()) {
+        currentSlide++;
+        nextSlideCallout.classList.add('hidden');
+        renderOutputSlides();
+      }
+    });
+
+    btnGoNextSlide.addEventListener('click', () => {
+      if (currentSlide < getTotalSlides()) {
+        currentSlide++;
+        nextSlideCallout.classList.add('hidden');
+        renderOutputSlides();
+        outputEl.scrollTop = 0;
+      }
+    });
+
+    btnCopySlide.addEventListener('click', async () => {
+      if (!outputEl.value) return;
+      try {
+        await navigator.clipboard.writeText(outputEl.value);
+      } catch {
+        outputEl.select();
+        document.execCommand('copy');
+      }
+
+      const copiedNum = currentSlide;
+      copiedSlides.add(copiedNum);
+      renderOutputSlides();
+
+      const totalSlides = getTotalSlides();
+      const { start, end } = getSlideRange(copiedNum);
+
+      if (copiedNum < totalSlides) {
+        const nextRange = getSlideRange(copiedNum + 1);
+        calloutText.textContent = `Slide ${copiedNum} (link ${start + 1}-${end}) sudah disalin. Pindah ke Slide ${copiedNum + 1} untuk salin link ${nextRange.start + 1}-${nextRange.end}.`;
+        btnGoNextSlide.textContent = `Buka Slide ${copiedNum + 1} \u2192`;
+        btnGoNextSlide.classList.remove('hidden');
+        nextSlideCallout.classList.remove('hidden');
+      } else if (totalSlides > 1) {
+        calloutText.textContent = `Slide terakhir (${copiedNum}/${totalSlides}) sudah disalin. Semua link sudah selesai disalin.`;
+        btnGoNextSlide.classList.add('hidden');
+        nextSlideCallout.classList.remove('hidden');
+      }
+
+      btnCopySlide.textContent = `Slide ${copiedNum} Tersalin!`;
+      setTimeout(() => {
+        if (currentSlide === copiedNum) {
+          const r = getSlideRange(currentSlide);
+          btnCopySlide.textContent = `Copy Slide ${currentSlide} (${r.items.length})`;
+        }
+      }, 1500);
+    });
+
+    btnDownload.addEventListener('click', () => {
+      if (!currentOutputUrls.length) return;
+      const fullText = formatUrls(currentOutputUrls, 0);
+      const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `link-grup-${currentOutputUrls.length}.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // --- TABS PREVIEW & INVALID ---
+    function switchTab(which) {
+      if (which === 'active') {
+        tabActive.classList.add('active');
+        tabInvalid.classList.remove('active');
+        previewEl.classList.remove('hidden');
+        invalidEl.classList.add('hidden');
+      } else {
+        tabInvalid.classList.add('active');
+        tabActive.classList.remove('active');
+        invalidEl.classList.remove('hidden');
+        previewEl.classList.add('hidden');
+      }
+    }
+
+    tabActive.addEventListener('click', () => switchTab('active'));
+    tabInvalid.addEventListener('click', () => switchTab('invalid'));
+
+    function renderLists() {
+      tabActive.textContent = `Grup Aktif (${activeRecords.length})`;
+      tabInvalid.textContent = `Invalid / Dilewati (${invalidRecords.length})`;
+      btnRecheckInvalid.classList.toggle('hidden', invalidRecords.length === 0 || isChecking);
+
+      if (!activeRecords.length) {
+        previewEl.innerHTML = '<div class="empty-state">Belum ada grup aktif yang ditampilkan.</div>';
+      } else {
+        const fallbackImg = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="%23262a34"/></svg>';
+        previewEl.innerHTML = activeRecords.map((item, idx) => `
+          <div class="row-item">
+            <span class="row-num">${idx + 1}.</span>
+            <img class="row-avatar" src="${item.image || fallbackImg}" referrerpolicy="no-referrer" onerror="this.src='${fallbackImg}'" alt="" />
+            <div class="row-info">
+              <div class="row-title">${escapeHtml(item.title)}</div>
+              <a class="row-url" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (!invalidRecords.length) {
+        invalidEl.innerHTML = '<div class="empty-state">Tidak ada link invalid.</div>';
+      } else {
+        invalidEl.innerHTML = invalidRecords.map((item, idx) => {
+          const pillCls = item.retryable || item.hasTitle ? 'warn' : 'dead';
+          return `
+            <div class="row-item">
+              <span class="row-num">${idx + 1}.</span>
+              <div class="row-info">
+                <div class="row-title">${item.title ? escapeHtml(item.title) : 'Tidak terbaca / Tidak aktif'}</div>
+                <a class="row-url" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
+              </div>
+              <span class="reason-pill ${pillCls}">${escapeHtml(item.reason || 'Invalid')}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // --- 01. TARIK SEMUA LINK DARI TIKTOK ---
     btnFetchTt.addEventListener('click', async () => {
       const url = tiktokUrlEl.value.trim();
       if (!url || !/tiktok\.com/i.test(url)) {
@@ -346,6 +1133,7 @@
       stoppedTt = false;
       btnFetchTt.disabled = true;
       btnStopTt.classList.remove('hidden');
+      ttDotEl.classList.add('busy');
 
       const onlyWa = ttOnlyWaEl.checked;
       const wantReplies = ttFetchRepliesEl.checked;
@@ -382,7 +1170,6 @@
 
         await sleep(1200);
 
-        // Tahap A: Ambil semua komentar utama (tetap lanjut cursor jika hasMore false dini)
         let cursor = 0;
         let emptyStreak = 0;
         let retryCount = 0;
@@ -391,7 +1178,7 @@
         while (!stoppedTt) {
           const currentPage = pagesDone + 1;
           const totalInfo = videoCommentTotal > 0 ? `/${videoCommentTotal}` : '';
-          ttStatusEl.textContent = `Menarik komentar hal ${currentPage} (cursor ${cursor})... (${totalComments}${totalInfo} komen, ${replyQueue.length} punya balasan, ${found.size} link)`;
+          ttStatusEl.textContent = `Menarik komentar hal ${currentPage} (cursor ${cursor}) — ${totalComments}${totalInfo} komen, ${replyQueue.length} berbalasan, ${found.size} link`;
 
           const res = await fetch('/api/tiktok', {
             method: 'POST',
@@ -460,13 +1247,11 @@
 
           if (newOnPage === 0) {
             emptyStreak++;
-            // Coba sekali pakai videoId langsung jika masih pakai short url
             if (emptyStreak === 1 && !useVideoId && globalVideoId) {
               useVideoId = true;
               await sleep(1200);
               continue;
             }
-            // Sudah 2x berturut-turut tidak ada komentar baru -> benar-benar habis / mentok API
             if (emptyStreak >= 2) {
               if (videoCommentTotal > 0 && totalComments < videoCommentTotal) {
                 stopReason = `API hanya mengirim ${totalComments} dari ${videoCommentTotal} komentar`;
@@ -477,7 +1262,6 @@
             emptyStreak = 0;
           }
 
-          // Jika sudah mencapai total komentar video dan API bilang hasMore=false, selesai
           if (!data.hasMore && videoCommentTotal > 0 && totalComments >= videoCommentTotal) {
             break;
           }
@@ -486,10 +1270,8 @@
           await sleep(1200);
         }
 
-        // Tahap B: Buka semua "Lihat balasan" sampai habis
         if (wantReplies && replyQueue.length > 0 && !stoppedTt) {
           let consecutiveFails = 0;
-
           await sleep(1200);
 
           for (let i = 0; i < replyQueue.length && !stoppedTt; i++) {
@@ -500,7 +1282,7 @@
             let rRetry = 0;
 
             while (!stoppedTt) {
-              ttStatusEl.textContent = `Membuka semua balasan (${i + 1}/${replyQueue.length})... (${totalReplies} balasan dibaca, ${found.size} link)`;
+              ttStatusEl.textContent = `Membuka balasan (${i + 1}/${replyQueue.length}) — ${totalReplies} balasan dibaca, ${found.size} link`;
 
               const rRes = await fetch('/api/tiktok', {
                 method: 'POST',
@@ -557,7 +1339,6 @@
                 rEmptyStreak = 0;
               }
 
-              // Selesai untuk thread ini jika hasMore=false dan jumlah balasan sudah cukup/sedikit
               if (!rData.hasMore && (threadSeenIds.size >= target.replyTotal || gotReplies < 20)) {
                 break;
               }
@@ -568,14 +1349,8 @@
             }
 
             replyThreadsDone = i + 1;
-
-            if (consecutiveFails >= 5) {
-              break;
-            }
-
-            if (i + 1 < replyQueue.length && !stoppedTt) {
-              await sleep(1200);
-            }
+            if (consecutiveFails >= 5) break;
+            if (i + 1 < replyQueue.length && !stoppedTt) await sleep(1200);
           }
         }
 
@@ -590,18 +1365,21 @@
         if (stopReason) notes.push(stopReason);
 
         const noteStr = notes.length ? ` (${notes.join(' | ')})` : '';
-        ttStatusEl.textContent = `Selesai${noteStr}! Membaca ${totalComments} komentar utama (${pagesDone} hal) + ${totalReplies} balasan (${replyThreadsDone}/${replyQueue.length} thread) -> ${finalArr.length} link unik.`;
+        ttStatusEl.textContent = `Selesai${noteStr}. Membaca ${totalComments} komentar (${pagesDone} hal) + ${totalReplies} balasan (${replyThreadsDone}/${replyQueue.length} thread) -> ${finalArr.length} link unik.`;
 
         if (finalArr.length) {
           if (onlyWa && ttAutoCheckEl.checked) {
             btnFetchTt.disabled = false;
             btnStopTt.classList.add('hidden');
-            await runWaCheck();
+            ttDotEl.classList.remove('busy');
+            await runWaCheck(finalArr, false);
             return;
           } else {
             currentOutputUrls = finalArr;
-            outputTitleEl.textContent = `Hasil Link dari TikTok (${finalArr.length} link)`;
-            renderOutput();
+            currentSlide = 1;
+            copiedSlides = new Set();
+            outputTitleEl.textContent = `Hasil Link TikTok (${finalArr.length} link — Maks 50/Slide)`;
+            renderOutputSlides();
           }
         }
       } catch (err) {
@@ -610,13 +1388,12 @@
 
       btnFetchTt.disabled = false;
       btnStopTt.classList.add('hidden');
+      ttDotEl.classList.remove('busy');
     });
 
-    btnStopTt.addEventListener('click', () => {
-      stoppedTt = true;
-    });
+    btnStopTt.addEventListener('click', () => { stoppedTt = true; });
 
-    // --- 2. RAPIKAN & CEK LINK WA ---
+    // --- 02. RAPIKAN & CEK AKTIF (PELAN, BERTAHAP & AUTO-RETRY) ---
     function updateDetectedCount() {
       const list = ttOnlyWaEl.checked ? extractWaLinks(inputEl.value) : extractAllHttpsLinks(inputEl.value);
       statTotal.textContent = list.length;
@@ -624,53 +1401,75 @@
 
     inputEl.addEventListener('input', updateDetectedCount);
     ttOnlyWaEl.addEventListener('change', updateDetectedCount);
-    useNumberingEl.addEventListener('change', renderOutput);
+    useNumberingEl.addEventListener('change', renderOutputSlides);
 
     btnCleanOnly.addEventListener('click', () => {
       const links = ttOnlyWaEl.checked ? extractWaLinks(inputEl.value) : extractAllHttpsLinks(inputEl.value);
       if (!links.length) return alert('Tidak ada link https:// yang ditemukan.');
 
       currentOutputUrls = links;
-      previewEl.innerHTML = '';
-      outputTitleEl.textContent = `Hasil Full Link Rapi (${links.length} link)`;
+      activeRecords = [];
+      invalidRecords = [];
+      currentSlide = 1;
+      copiedSlides = new Set();
+      outputTitleEl.textContent = `Hasil Full Link Rapi (${links.length} link — Maks 50/Slide)`;
       statTotal.textContent = links.length;
       statDone.textContent = '0';
       statValid.textContent = '0';
       statDead.textContent = '0';
       progressBar.style.width = '100%';
-      renderOutput();
+      checkStatusEl.textContent = `Berhasil merapikan ${links.length} link unik (dibagi menjadi ${getTotalSlides()} slide).`;
+      renderOutputSlides();
+      renderLists();
     });
 
-    async function runWaCheck() {
-      const links = extractWaLinks(inputEl.value);
+    async function runWaCheck(targetLinks = null, appendMode = false) {
+      const links = targetLinks || extractWaLinks(inputEl.value);
       if (!links.length) return alert('Tidak ada link https://chat.whatsapp.com/ yang ditemukan.');
 
       stopped = false;
-      currentOutputUrls = [];
-      outputEl.value = '';
-      previewEl.innerHTML = '';
-      outputTitleEl.textContent = 'Hasil Full Link WA Aktif (Siap Copy)';
-
-      let done = 0;
-      let dead = 0;
+      isChecking = true;
       const mustHavePic = requirePicEl.checked;
 
-      statTotal.textContent = links.length;
-      statDone.textContent = '0';
-      statValid.textContent = '0';
-      statDead.textContent = '0';
+      if (!appendMode) {
+        currentOutputUrls = [];
+        activeRecords = [];
+        invalidRecords = [];
+        currentSlide = 1;
+        copiedSlides = new Set();
+        renderOutputSlides();
+      } else {
+        // Saat cek ulang invalid, bersihkan dulu daftar invalid sementara
+        invalidRecords = [];
+      }
+
+      renderLists();
+      outputTitleEl.textContent = 'Hasil Full Link WA Aktif (Maks 50 per Slide)';
+
+      const batchSize = checkMode === 'slow' ? 1 : 2;
+      const batchDelay = checkMode === 'slow' ? 800 : 600;
+
+      let checkedCount = 0;
+      const retryQueue = [];
+
+      statTotal.textContent = appendMode ? activeRecords.length + links.length : links.length;
+      statDone.textContent = appendMode ? activeRecords.length : 0;
+      statValid.textContent = activeRecords.length;
+      statDead.textContent = 0;
       progressBar.style.width = '0%';
 
       btnStart.disabled = true;
       btnCleanOnly.disabled = true;
+      btnRecheckInvalid.classList.add('hidden');
       btnStop.classList.remove('hidden');
 
-      const BATCH_SIZE = 5;
-
-      for (let i = 0; i < links.length; i += BATCH_SIZE) {
+      // Tahap 1: Cek utama secara pelan dan bertahap
+      for (let i = 0; i < links.length; i += batchSize) {
         if (stopped) break;
 
-        const batch = links.slice(i, i + BATCH_SIZE);
+        const batch = links.slice(i, i + batchSize);
+        checkStatusEl.textContent = `Memeriksa link ${Math.min(i + batch.length, links.length)} dari ${links.length} (mode ${checkMode === 'slow' ? 'Santai' : 'Normal'})...`;
+
         try {
           const res = await fetch('/api/check', {
             method: 'POST',
@@ -678,62 +1477,115 @@
             body: JSON.stringify({ urls: batch })
           });
           const data = await res.json();
-          const results = data.results || [];
+          const results = Array.isArray(data.results) ? data.results : [];
 
           for (const r of results) {
             const isActive = r.ok && r.hasTitle && (!mustHavePic || r.hasPic);
             if (isActive) {
-              currentOutputUrls.push(r.url);
-              renderOutput();
-              appendPreview(r, currentOutputUrls.length);
+              if (!currentOutputUrls.includes(r.url)) {
+                currentOutputUrls.push(r.url);
+                activeRecords.push(r);
+              }
+            } else if (r.retryable) {
+              // Jangan langsung masuk invalid — masukkan ke antrean cek ulang
+              retryQueue.push(r);
             } else {
-              dead++;
+              invalidRecords.push(r);
             }
           }
         } catch {
-          dead += batch.length;
+          for (const u of batch) {
+            retryQueue.push({ url: u, retryable: true, reason: 'Koneksi timeout' });
+          }
         }
 
-        done += batch.length;
-        statDone.textContent = done;
-        statValid.textContent = currentOutputUrls.length;
-        statDead.textContent = dead;
-        progressBar.style.width = `${Math.round((done / links.length) * 100)}%`;
+        checkedCount += batch.length;
+        statDone.textContent = appendMode ? activeRecords.length + invalidRecords.length : checkedCount;
+        statValid.textContent = activeRecords.length;
+        statDead.textContent = invalidRecords.length;
+        progressBar.style.width = `${Math.round((checkedCount / links.length) * 100)}%`;
 
-        if (i + BATCH_SIZE < links.length && !stopped) {
-          await sleep(300);
+        renderOutputSlides();
+        renderLists();
+
+        if (i + batchSize < links.length && !stopped) {
+          await sleep(batchDelay);
         }
       }
 
+      // Tahap 2: Otomatis cek ulang link yang sempat timeout / kena limit sementara (1 per 1 lebih pelan)
+      if (retryQueue.length > 0 && !stopped) {
+        checkStatusEl.textContent = `Menunggu 2,5 detik lalu mengecek ulang ${retryQueue.length} link yang sempat timeout/limit...`;
+        await sleep(2500);
+
+        for (let i = 0; i < retryQueue.length; i++) {
+          if (stopped) break;
+          const item = retryQueue[i];
+          checkStatusEl.textContent = `Cek ulang otomatis (${i + 1}/${retryQueue.length}) agar tidak salah masuk invalid...`;
+
+          try {
+            const res = await fetch('/api/check', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ urls: [item.url] })
+            });
+            const data = await res.json();
+            const r = (data.results && data.results[0]) || { url: item.url, ok: false, retryable: true, reason: 'Gagal saat cek ulang' };
+
+            const isActive = r.ok && r.hasTitle && (!mustHavePic || r.hasPic);
+            if (isActive) {
+              if (!currentOutputUrls.includes(r.url)) {
+                currentOutputUrls.push(r.url);
+                activeRecords.push(r);
+              }
+            } else {
+              invalidRecords.push(r);
+            }
+          } catch {
+            invalidRecords.push({ url: item.url, ok: false, retryable: true, reason: 'Timeout saat cek ulang' });
+          }
+
+          statValid.textContent = activeRecords.length;
+          statDead.textContent = invalidRecords.length;
+          renderOutputSlides();
+          renderLists();
+
+          if (i + 1 < retryQueue.length && !stopped) {
+            await sleep(1100);
+          }
+        }
+      }
+
+      isChecking = false;
       btnStart.disabled = false;
       btnCleanOnly.disabled = false;
       btnStop.classList.add('hidden');
+      renderLists();
+
+      const totalSlides = getTotalSlides();
+      if (stopped) {
+        checkStatusEl.textContent = `Dihentikan. ${activeRecords.length} aktif (${totalSlides} slide), ${invalidRecords.length} invalid.`;
+      } else {
+        checkStatusEl.textContent = `Selesai! ${activeRecords.length} grup aktif (${totalSlides} slide, maks 50/slide) dan ${invalidRecords.length} invalid.`;
+      }
     }
 
-    btnStart.addEventListener('click', runWaCheck);
+    btnStart.addEventListener('click', () => runWaCheck(null, false));
     btnStop.addEventListener('click', () => { stopped = true; });
 
-    btnCopy.addEventListener('click', async () => {
-      if (!outputEl.value) return;
-      try {
-        await navigator.clipboard.writeText(outputEl.value);
-      } catch {
-        outputEl.select();
-        document.execCommand('copy');
-      }
-      btnCopy.textContent = 'Tersalin!';
-      setTimeout(() => (btnCopy.textContent = 'Copy Hasil'), 1500);
+    btnRecheckInvalid.addEventListener('click', () => {
+      if (!invalidRecords.length || isChecking) return;
+      const urlsToRecheck = invalidRecords.map(r => r.url);
+      // Paksa mode pelan untuk cek ulang invalid
+      const prevMode = checkMode;
+      checkMode = 'slow';
+      runWaCheck(urlsToRecheck, true).finally(() => {
+        checkMode = prevMode;
+      });
     });
 
-    btnDownload.addEventListener('click', () => {
-      if (!outputEl.value) return;
-      const blob = new Blob([outputEl.value], { type: 'text/plain;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'hasil-link.txt';
-      a.click();
-      URL.revokeObjectURL(a.href);
-    });
+    // Init
+    renderLists();
   </script>
 </body>
 </html>
