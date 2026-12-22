@@ -204,7 +204,7 @@
           </label>
         </div>
       </div>
-      <div id="ttStatus" class="status-line">Siap. Mengambil full link persis dari https:// sampai spasi — tekan Stop kapan saja.</div>
+      <div id="ttStatus" class="status-line">Siap. Otomatis lanjut baca semua halaman komentar sampai habis — tekan Stop kapan saja.</div>
     </div>
 
     <div class="card">
@@ -336,7 +336,7 @@
       previewEl.appendChild(div);
     }
 
-    // --- 1. TARIK SEMUA LINK DARI TIKTOK (TANPA BATAS HALAMAN) ---
+    // --- 1. TARIK SEMUA LINK DARI TIKTOK (PAKSAI LANJUT CURSOR + RETRY + FALLBACK) ---
     btnFetchTt.addEventListener('click', async () => {
       const url = tiktokUrlEl.value.trim();
       if (!url || !/tiktok\.com/i.test(url)) {
@@ -351,15 +351,19 @@
       const wantReplies = ttFetchRepliesEl.checked;
 
       const found = new Set();
+      const seenTopIds = new Set();
       const replyQueue = [];
-      const seenCommentIds = new Set();
+      const seenReplyThreadIds = new Set();
+
       let globalVideoId = '';
+      let videoCommentTotal = 0;
       let totalComments = 0;
       let totalReplies = 0;
       let pagesDone = 0;
       let replyThreadsDone = 0;
       let apiError = '';
       let replyError = '';
+      let stopReason = '';
 
       try {
         ttStatusEl.textContent = 'Membaca info & caption video...';
@@ -371,43 +375,73 @@
         const infoData = await infoRes.json();
         if (infoRes.ok) {
           globalVideoId = infoData.videoId || '';
+          videoCommentTotal = Number(infoData.commentTotal || 0);
           const picked = onlyWa ? infoData.waLinks : infoData.allLinks;
           (picked || []).forEach(u => found.add(u));
         }
 
         await sleep(1200);
 
-        // Tahap A: Ambil semua komentar utama sampai habis
+        // Tahap A: Ambil semua komentar utama (tetap lanjut cursor jika hasMore false dini)
         let cursor = 0;
-        let hasMore = true;
-        const seenCursors = new Set(['0']);
+        let emptyStreak = 0;
+        let retryCount = 0;
+        let useVideoId = false;
 
-        while (hasMore && !stoppedTt) {
+        while (!stoppedTt) {
           const currentPage = pagesDone + 1;
-          ttStatusEl.textContent = `Menarik semua komentar (hal ${currentPage})... (${totalComments} komen, ${replyQueue.length} punya balasan, ${found.size} link)`;
+          const totalInfo = videoCommentTotal > 0 ? `/${videoCommentTotal}` : '';
+          ttStatusEl.textContent = `Menarik komentar hal ${currentPage} (cursor ${cursor})... (${totalComments}${totalInfo} komen, ${replyQueue.length} punya balasan, ${found.size} link)`;
 
           const res = await fetch('/api/tiktok', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url, action: 'comments', cursor })
+            body: JSON.stringify({
+              url,
+              videoId: globalVideoId,
+              useVideoId,
+              action: 'comments',
+              cursor
+            })
           });
           const data = await res.json();
 
           if (!res.ok) {
+            retryCount++;
+            if (retryCount <= 2) {
+              ttStatusEl.textContent = `Limit sementara di hal ${currentPage}, coba ulang (${retryCount}/2)...`;
+              await sleep(2500);
+              continue;
+            }
             apiError = data.error || 'Gagal memuat komentar';
             break;
           }
 
+          retryCount = 0;
           pagesDone = currentPage;
-          const gotCount = data.commentCount || 0;
-          totalComments += gotCount;
+          const gotCount = Number(data.commentCount || 0);
+          const ids = Array.isArray(data.commentIds) ? data.commentIds : [];
+
+          let newOnPage = 0;
+          if (ids.length > 0) {
+            for (const id of ids) {
+              if (!seenTopIds.has(id)) {
+                seenTopIds.add(id);
+                newOnPage++;
+              }
+            }
+          } else {
+            newOnPage = gotCount;
+          }
+
+          totalComments += newOnPage;
           const picked = onlyWa ? data.waLinks : data.allLinks;
           (picked || []).forEach(u => found.add(u));
 
           if (wantReplies && Array.isArray(data.replyTargets)) {
             for (const rt of data.replyTargets) {
-              if (rt.commentId && !seenCommentIds.has(rt.commentId)) {
-                seenCommentIds.add(rt.commentId);
+              if (rt.commentId && !seenReplyThreadIds.has(rt.commentId)) {
+                seenReplyThreadIds.add(rt.commentId);
                 replyQueue.push({
                   commentId: rt.commentId,
                   videoId: rt.videoId || globalVideoId,
@@ -420,18 +454,36 @@
           inputEl.value = Array.from(found).join('\n');
           statTotal.textContent = found.size;
 
-          const nextCursor = data.nextCursor ?? 0;
-          const nextKey = String(nextCursor);
-          if (!data.hasMore || gotCount === 0 || seenCursors.has(nextKey)) {
-            hasMore = false;
+          const apiNext = Number(data.nextCursor || 0);
+          const stepSize = gotCount > 0 ? gotCount : 30;
+          const nextCursor = apiNext > cursor ? apiNext : cursor + stepSize;
+
+          if (newOnPage === 0) {
+            emptyStreak++;
+            // Coba sekali pakai videoId langsung jika masih pakai short url
+            if (emptyStreak === 1 && !useVideoId && globalVideoId) {
+              useVideoId = true;
+              await sleep(1200);
+              continue;
+            }
+            // Sudah 2x berturut-turut tidak ada komentar baru -> benar-benar habis / mentok API
+            if (emptyStreak >= 2) {
+              if (videoCommentTotal > 0 && totalComments < videoCommentTotal) {
+                stopReason = `API hanya mengirim ${totalComments} dari ${videoCommentTotal} komentar`;
+              }
+              break;
+            }
           } else {
-            seenCursors.add(nextKey);
-            cursor = nextCursor;
+            emptyStreak = 0;
           }
 
-          if (hasMore && !stoppedTt) {
-            await sleep(1200);
+          // Jika sudah mencapai total komentar video dan API bilang hasMore=false, selesai
+          if (!data.hasMore && videoCommentTotal > 0 && totalComments >= videoCommentTotal) {
+            break;
           }
+
+          cursor = nextCursor;
+          await sleep(1200);
         }
 
         // Tahap B: Buka semua "Lihat balasan" sampai habis
@@ -442,11 +494,12 @@
 
           for (let i = 0; i < replyQueue.length && !stoppedTt; i++) {
             const target = replyQueue[i];
+            const threadSeenIds = new Set();
             let rCursor = 0;
-            let rHasMore = true;
-            const seenRCursors = new Set(['0']);
+            let rEmptyStreak = 0;
+            let rRetry = 0;
 
-            while (rHasMore && !stoppedTt) {
+            while (!stoppedTt) {
               ttStatusEl.textContent = `Membuka semua balasan (${i + 1}/${replyQueue.length})... (${totalReplies} balasan dibaca, ${found.size} link)`;
 
               const rRes = await fetch('/api/tiktok', {
@@ -463,32 +516,55 @@
               const rData = await rRes.json();
 
               if (!rRes.ok) {
+                rRetry++;
+                if (rRetry <= 1) {
+                  await sleep(2200);
+                  continue;
+                }
                 consecutiveFails++;
                 replyError = rData.error || 'Endpoint balasan gagal';
                 break;
               }
 
+              rRetry = 0;
               consecutiveFails = 0;
-              const gotReplies = rData.replyCount || 0;
-              totalReplies += gotReplies;
+              const gotReplies = Number(rData.replyCount || 0);
+              const rIds = Array.isArray(rData.replyIds) ? rData.replyIds : [];
+
+              let newReplies = 0;
+              if (rIds.length > 0) {
+                for (const rid of rIds) {
+                  if (!threadSeenIds.has(rid)) {
+                    threadSeenIds.add(rid);
+                    newReplies++;
+                  }
+                }
+              } else {
+                newReplies = gotReplies;
+              }
+
+              totalReplies += newReplies;
               const picked = onlyWa ? rData.waLinks : rData.allLinks;
               (picked || []).forEach(u => found.add(u));
 
               inputEl.value = Array.from(found).join('\n');
               statTotal.textContent = found.size;
 
-              const nextRCursor = rData.nextCursor ?? 0;
-              const nextRKey = String(nextRCursor);
-              if (!rData.hasMore || gotReplies === 0 || seenRCursors.has(nextRKey)) {
-                rHasMore = false;
+              if (newReplies === 0) {
+                rEmptyStreak++;
+                if (rEmptyStreak >= 1) break;
               } else {
-                seenRCursors.add(nextRKey);
-                rCursor = nextRCursor;
+                rEmptyStreak = 0;
               }
 
-              if (rHasMore && !stoppedTt) {
-                await sleep(1200);
+              // Selesai untuk thread ini jika hasMore=false dan jumlah balasan sudah cukup/sedikit
+              if (!rData.hasMore && (threadSeenIds.size >= target.replyTotal || gotReplies < 20)) {
+                break;
               }
+
+              const rApiNext = Number(rData.nextCursor || 0);
+              rCursor = rApiNext > rCursor ? rApiNext : rCursor + Math.max(gotReplies, 20);
+              await sleep(1200);
             }
 
             replyThreadsDone = i + 1;
@@ -511,6 +587,7 @@
         if (stoppedTt) notes.push('dihentikan manual');
         if (apiError) notes.push(`komentar stop: ${apiError}`);
         if (replyError) notes.push(`balasan stop: ${replyError}`);
+        if (stopReason) notes.push(stopReason);
 
         const noteStr = notes.length ? ` (${notes.join(' | ')})` : '';
         ttStatusEl.textContent = `Selesai${noteStr}! Membaca ${totalComments} komentar utama (${pagesDone} hal) + ${totalReplies} balasan (${replyThreadsDone}/${replyQueue.length} thread) -> ${finalArr.length} link unik.`;
