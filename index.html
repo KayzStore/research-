@@ -379,9 +379,10 @@
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
+    /* --- STATS: TOTAL LINK DITEMUKAN DI TENGAH, BAWAHNYA AKTIF & INVALID --- */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
       margin-top: 14px;
     }
@@ -391,20 +392,30 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-card.stat-total-card {
+      grid-column: 1 / -1;
+      padding: 12px 14px;
     }
 
     .stat-label {
-      font-size: 0.73rem;
+      font-size: 0.75rem;
       color: var(--text-3);
       display: block;
     }
 
     .stat-val {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 1.08rem;
+      font-size: 1.12rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: var(--text);
+    }
+
+    .stat-card.stat-total-card .stat-val {
+      font-size: 1.32rem;
     }
 
     .stat-val.ok { color: var(--accent-text); }
@@ -539,6 +550,19 @@
       color: var(--text);
     }
 
+    .preview-live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      border: 1px solid rgba(30, 169, 82, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
     .list-scroll {
       display: flex;
       flex-direction: column;
@@ -554,6 +578,11 @@
       color: var(--text-3);
     }
 
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .row-item {
       display: flex;
       align-items: center;
@@ -562,6 +591,10 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
+    }
+
+    .row-item.row-new {
+      animation: rowIn 0.2s ease-out;
     }
 
     .row-num {
@@ -620,10 +653,42 @@
       color: var(--warn-text);
     }
 
+    .live-preview-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--input);
+      border: 1px dashed var(--border-strong);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-2);
+    }
+
+    .live-preview-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .live-preview-step {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 0.81rem;
+    }
+
+    .live-preview-url {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .hidden { display: none !important; }
 
     @media (max-width: 600px) {
-      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .panel-head { padding: 12px 14px; }
       .panel-body { padding: 14px; }
       .toolbar { flex-direction: column; align-items: stretch; }
@@ -645,7 +710,7 @@
         </div>
         <div class="brand-text">
           <h1 class="brand-title">WA Group &amp; TikTok Link Tool</h1>
-          <p class="brand-sub">Ekstrak full link, cek profil grup pelan &amp; akurat, salin per 50 link</p>
+          <p class="brand-sub">Ekstrak full link, cek 1x sambil tunggu preview muncul, salin per 50 link</p>
         </div>
       </div>
       <button id="btnTheme" class="theme-btn" type="button">Mode Terang</button>
@@ -727,20 +792,16 @@
         </div>
 
         <div class="stats-grid">
-          <div class="stat-card">
-            <span class="stat-label">Link Ditemukan</span>
+          <div class="stat-card stat-total-card">
+            <span class="stat-label">Total Link Ditemukan</span>
             <span id="statTotal" class="stat-val">0</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Sudah Dicek</span>
-            <span id="statDone" class="stat-val">0</span>
           </div>
           <div class="stat-card">
             <span class="stat-label">Aktif</span>
             <span id="statValid" class="stat-val ok">0</span>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Invalid / Lewat</span>
+            <span class="stat-label">Invalid</span>
             <span id="statDead" class="stat-val bad">0</span>
           </div>
         </div>
@@ -748,7 +809,7 @@
         <div class="progress-track">
           <div id="progressBar" class="progress-fill"></div>
         </div>
-        <div id="checkStatus" class="check-note">Mode Santai mengecek 1 link per waktu dengan jeda &amp; coba ulang otomatis agar link aktif tidak salah masuk invalid.</div>
+        <div id="checkStatus" class="check-note">Cek 1 link per waktu (1x cek, tanpa cek ulang) dan selalu menunggu sampai preview di bagian bawah muncul sebelum lanjut.</div>
       </div>
     </section>
 
@@ -785,14 +846,17 @@
       </div>
     </section>
 
-    <!-- PANEL 04: PREVIEW & CEK ULANG INVALID -->
+    <!-- PANEL 04: PREVIEW GRUP AKTIF & INVALID -->
     <section class="panel">
       <div class="panel-head">
         <div class="tabs">
           <button id="tabActive" class="tab-btn active" type="button">Grup Aktif (0)</button>
-          <button id="tabInvalid" class="tab-btn" type="button">Invalid / Dilewati (0)</button>
+          <button id="tabInvalid" class="tab-btn" type="button">Invalid (0)</button>
         </div>
-        <button id="btnRecheckInvalid" class="btn btn-outline btn-sm hidden" type="button">Cek Ulang Invalid</button>
+        <span id="previewLiveBadge" class="preview-live-badge hidden">
+          <span class="status-dot busy"></span>
+          <span id="previewLiveBadgeText">Menunggu preview...</span>
+        </span>
       </div>
       <div class="panel-body">
         <div id="previewList" class="list-scroll">
@@ -801,12 +865,20 @@
         <div id="invalidList" class="list-scroll hidden">
           <div class="empty-state">Belum ada link invalid.</div>
         </div>
+        <div id="liveCheckPreview" class="live-preview-box hidden">
+          <span class="status-dot busy"></span>
+          <div class="live-preview-info">
+            <div id="livePreviewStep" class="live-preview-step">Menyiapkan pengecekan...</div>
+            <div id="livePreviewUrl" class="live-preview-url"></div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
   <script>
     const SLIDE_SIZE = 50;
+    const FALLBACK_AVATAR = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="%23262a34"/></svg>';
 
     // Theme
     const btnTheme = document.getElementById('btnTheme');
@@ -843,7 +915,6 @@
     const progressBar = document.getElementById('progressBar');
 
     const statTotal = document.getElementById('statTotal');
-    const statDone = document.getElementById('statDone');
     const statValid = document.getElementById('statValid');
     const statDead = document.getElementById('statDead');
 
@@ -862,12 +933,16 @@
 
     const tabActive = document.getElementById('tabActive');
     const tabInvalid = document.getElementById('tabInvalid');
-    const btnRecheckInvalid = document.getElementById('btnRecheckInvalid');
     const previewEl = document.getElementById('previewList');
     const invalidEl = document.getElementById('invalidList');
+    const previewLiveBadge = document.getElementById('previewLiveBadge');
+    const previewLiveBadgeText = document.getElementById('previewLiveBadgeText');
+    const liveCheckPreview = document.getElementById('liveCheckPreview');
+    const livePreviewStep = document.getElementById('livePreviewStep');
+    const livePreviewUrl = document.getElementById('livePreviewUrl');
 
     // State
-    let checkMode = 'slow'; // 'slow' (1 link/req + 800ms) | 'normal' (2 link/req + 600ms)
+    let checkMode = 'slow'; // 'slow' (1 link + tunggu preview + jeda 1000ms) | 'normal' (1 link + tunggu preview + jeda 450ms)
     let stopped = false;
     let stoppedTt = false;
     let isChecking = false;
@@ -879,25 +954,35 @@
     let copiedSlides = new Set();
 
     const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const waitForPaint = () => new Promise(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
 
     speedSlowBtn.addEventListener('click', () => {
       checkMode = 'slow';
       speedSlowBtn.classList.add('active');
       speedNormalBtn.classList.remove('active');
-      checkStatusEl.textContent = 'Mode Santai: 1 link per waktu + jeda 0,8 detik + coba ulang otomatis (paling akurat).';
+      checkStatusEl.textContent = 'Mode Santai: 1 link per waktu (1x cek), menunggu preview di bawah muncul + jeda 1 detik.';
     });
 
     speedNormalBtn.addEventListener('click', () => {
       checkMode = 'normal';
       speedNormalBtn.classList.add('active');
       speedSlowBtn.classList.remove('active');
-      checkStatusEl.textContent = 'Mode Normal: 2 link per batch + jeda 0,6 detik + coba ulang otomatis jika timeout.';
+      checkStatusEl.textContent = 'Mode Normal: 1 link per waktu (1x cek), menunggu preview di bawah muncul + jeda 0,45 detik.';
     });
 
     btnClearInput.addEventListener('click', () => {
+      if (isChecking) return;
       inputEl.value = '';
       updateDetectedCount();
     });
+
+    // Ambil kode undangan WA agar grup yang sama tidak pernah dicek 2x walau beda parameter
+    function getWaInviteCode(url) {
+      const m = String(url || '').trim().match(/^https:\/\/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]+)/i);
+      return m ? m[1] : '';
+    }
 
     // Ambil full link persis dari awal https:// sampai ketemu spasi/baris baru
     function extractAllHttpsLinks(raw) {
@@ -915,18 +1000,29 @@
       return results;
     }
 
-    function extractWaLinks(raw) {
-      return extractAllHttpsLinks(raw).filter(
-        u =>
-          u.toLowerCase().startsWith('https://chat.whatsapp.com/') &&
-          u.length > 'https://chat.whatsapp.com/'.length
-      );
+    function dedupeWaLinks(list) {
+      const seenCodes = new Set();
+      const results = [];
+      for (const rawUrl of list) {
+        const u = String(rawUrl || '').trim().replace(/^https:\/\//i, 'https://');
+        if (
+          !u.toLowerCase().startsWith('https://chat.whatsapp.com/') ||
+          u.length <= 'https://chat.whatsapp.com/'.length
+        ) {
+          continue;
+        }
+        const code = getWaInviteCode(u);
+        const key = code || u;
+        if (!seenCodes.has(key)) {
+          seenCodes.add(key);
+          results.push(u);
+        }
+      }
+      return results;
     }
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
+    function extractWaLinks(raw) {
+      return dedupeWaLinks(extractAllHttpsLinks(raw));
     }
 
     function formatUrls(list, startIndex = 0) {
@@ -1083,48 +1179,146 @@
     tabActive.addEventListener('click', () => switchTab('active'));
     tabInvalid.addEventListener('click', () => switchTab('invalid'));
 
-    function renderLists() {
+    function updateTabCounters() {
       tabActive.textContent = `Grup Aktif (${activeRecords.length})`;
-      tabInvalid.textContent = `Invalid / Dilewati (${invalidRecords.length})`;
-      btnRecheckInvalid.classList.toggle('hidden', invalidRecords.length === 0 || isChecking);
+      tabInvalid.textContent = `Invalid (${invalidRecords.length})`;
+    }
 
-      if (!activeRecords.length) {
-        previewEl.innerHTML = '<div class="empty-state">Belum ada grup aktif yang ditampilkan.</div>';
-      } else {
-        const fallbackImg = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="%23262a34"/></svg>';
-        previewEl.innerHTML = activeRecords.map((item, idx) => `
-          <div class="row-item">
-            <span class="row-num">${idx + 1}.</span>
-            <img class="row-avatar" src="${item.image || fallbackImg}" referrerpolicy="no-referrer" onerror="this.src='${fallbackImg}'" alt="" />
-            <div class="row-info">
-              <div class="row-title">${escapeHtml(item.title)}</div>
-              <a class="row-url" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
-            </div>
-          </div>
-        `).join('');
-      }
+    function resetPreviewLists() {
+      updateTabCounters();
+      previewEl.innerHTML = '<div class="empty-state">Belum ada grup aktif yang ditampilkan.</div>';
+      invalidEl.innerHTML = '<div class="empty-state">Belum ada link invalid.</div>';
+    }
 
-      if (!invalidRecords.length) {
-        invalidEl.innerHTML = '<div class="empty-state">Tidak ada link invalid.</div>';
-      } else {
-        invalidEl.innerHTML = invalidRecords.map((item, idx) => {
-          const pillCls = item.retryable || item.hasTitle ? 'warn' : 'dead';
-          return `
-            <div class="row-item">
-              <span class="row-num">${idx + 1}.</span>
-              <div class="row-info">
-                <div class="row-title">${item.title ? escapeHtml(item.title) : 'Tidak terbaca / Tidak aktif'}</div>
-                <a class="row-url" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
-              </div>
-              <span class="reason-pill ${pillCls}">${escapeHtml(item.reason || 'Invalid')}</span>
-            </div>
-          `;
-        }).join('');
+    function setLivePreviewStatus(stepText, urlText = '', badgeText = '') {
+      livePreviewStep.textContent = stepText;
+      livePreviewUrl.textContent = urlText;
+      if (badgeText) {
+        previewLiveBadgeText.textContent = badgeText;
       }
+    }
+
+    // Tambahkan 1 preview grup aktif ke Panel 04 dan TUNGGU sampai gambar + elemen benar-benar tampil
+    function appendActivePreviewAndWait(item, indexNumber) {
+      return new Promise(resolve => {
+        const empty = previewEl.querySelector('.empty-state');
+        if (empty) empty.remove();
+
+        const row = document.createElement('div');
+        row.className = 'row-item row-new';
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'row-num';
+        numSpan.textContent = `${indexNumber}.`;
+
+        const img = document.createElement('img');
+        img.className = 'row-avatar';
+        img.referrerPolicy = 'no-referrer';
+        img.alt = '';
+
+        const info = document.createElement('div');
+        info.className = 'row-info';
+
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'row-title';
+        titleDiv.textContent = item.title || 'Grup WhatsApp';
+
+        const linkA = document.createElement('a');
+        linkA.className = 'row-url';
+        linkA.href = item.url;
+        linkA.target = '_blank';
+        linkA.rel = 'noopener';
+        linkA.textContent = item.url;
+
+        info.appendChild(titleDiv);
+        info.appendChild(linkA);
+        row.appendChild(numSpan);
+        row.appendChild(img);
+        row.appendChild(info);
+
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          previewEl.scrollTop = previewEl.scrollHeight;
+          waitForPaint().then(resolve);
+        };
+
+        const timer = setTimeout(() => {
+          if (!img.complete || img.naturalWidth === 0) {
+            img.src = FALLBACK_AVATAR;
+          }
+          finish();
+        }, 6000);
+
+        if (item.image) {
+          img.addEventListener('load', finish, { once: true });
+          img.addEventListener('error', () => {
+            img.src = FALLBACK_AVATAR;
+            finish();
+          }, { once: true });
+
+          previewEl.appendChild(row);
+          previewEl.scrollTop = previewEl.scrollHeight;
+          img.src = item.image;
+
+          if (img.complete && img.naturalWidth > 0) {
+            finish();
+          }
+        } else {
+          img.src = FALLBACK_AVATAR;
+          previewEl.appendChild(row);
+          previewEl.scrollTop = previewEl.scrollHeight;
+          finish();
+        }
+      });
+    }
+
+    // Tambahkan 1 item invalid ke Panel 04 dan tunggu ter-render di DOM
+    function appendInvalidPreviewAndWait(item, indexNumber) {
+      const empty = invalidEl.querySelector('.empty-state');
+      if (empty) empty.remove();
+
+      const row = document.createElement('div');
+      row.className = 'row-item row-new';
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'row-num';
+      numSpan.textContent = `${indexNumber}.`;
+
+      const info = document.createElement('div');
+      info.className = 'row-info';
+
+      const titleDiv = document.createElement('div');
+      titleDiv.className = 'row-title';
+      titleDiv.textContent = item.title ? item.title : 'Tidak terbaca / Tidak aktif';
+
+      const linkA = document.createElement('a');
+      linkA.className = 'row-url';
+      linkA.href = item.url;
+      linkA.target = '_blank';
+      linkA.rel = 'noopener';
+      linkA.textContent = item.url;
+
+      const pill = document.createElement('span');
+      pill.className = `reason-pill ${item.hasTitle ? 'warn' : 'dead'}`;
+      pill.textContent = item.reason || 'Invalid';
+
+      info.appendChild(titleDiv);
+      info.appendChild(linkA);
+      row.appendChild(numSpan);
+      row.appendChild(info);
+      row.appendChild(pill);
+
+      invalidEl.appendChild(row);
+      invalidEl.scrollTop = invalidEl.scrollHeight;
+      return waitForPaint();
     }
 
     // --- 01. TARIK SEMUA LINK DARI TIKTOK ---
     btnFetchTt.addEventListener('click', async () => {
+      if (isChecking) return;
       const url = tiktokUrlEl.value.trim();
       if (!url || !/tiktok\.com/i.test(url)) {
         return alert('Tempel link video TikTok yang valid terlebih dahulu.');
@@ -1132,6 +1326,7 @@
 
       stoppedTt = false;
       btnFetchTt.disabled = true;
+      btnStart.disabled = true;
       btnStopTt.classList.remove('hidden');
       ttDotEl.classList.add('busy');
 
@@ -1139,9 +1334,24 @@
       const wantReplies = ttFetchRepliesEl.checked;
 
       const found = new Set();
+      const seenWaCodes = new Set();
       const seenTopIds = new Set();
       const replyQueue = [];
       const seenReplyThreadIds = new Set();
+
+      const addFoundLink = link => {
+        if (!link) return;
+        const clean = String(link).trim().replace(/^https:\/\//i, 'https://');
+        if (onlyWa) {
+          const code = getWaInviteCode(clean);
+          const key = code || clean;
+          if (seenWaCodes.has(key)) return;
+          seenWaCodes.add(key);
+          found.add(clean);
+        } else {
+          found.add(clean);
+        }
+      };
 
       let globalVideoId = '';
       let videoCommentTotal = 0;
@@ -1165,7 +1375,7 @@
           globalVideoId = infoData.videoId || '';
           videoCommentTotal = Number(infoData.commentTotal || 0);
           const picked = onlyWa ? infoData.waLinks : infoData.allLinks;
-          (picked || []).forEach(u => found.add(u));
+          (picked || []).forEach(addFoundLink);
         }
 
         await sleep(1200);
@@ -1223,7 +1433,7 @@
 
           totalComments += newOnPage;
           const picked = onlyWa ? data.waLinks : data.allLinks;
-          (picked || []).forEach(u => found.add(u));
+          (picked || []).forEach(addFoundLink);
 
           if (wantReplies && Array.isArray(data.replyTargets)) {
             for (const rt of data.replyTargets) {
@@ -1327,7 +1537,7 @@
 
               totalReplies += newReplies;
               const picked = onlyWa ? rData.waLinks : rData.allLinks;
-              (picked || []).forEach(u => found.add(u));
+              (picked || []).forEach(addFoundLink);
 
               inputEl.value = Array.from(found).join('\n');
               statTotal.textContent = found.size;
@@ -1370,9 +1580,10 @@
         if (finalArr.length) {
           if (onlyWa && ttAutoCheckEl.checked) {
             btnFetchTt.disabled = false;
+            btnStart.disabled = false;
             btnStopTt.classList.add('hidden');
             ttDotEl.classList.remove('busy');
-            await runWaCheck(finalArr, false);
+            await runWaCheck(finalArr);
             return;
           } else {
             currentOutputUrls = finalArr;
@@ -1387,13 +1598,14 @@
       }
 
       btnFetchTt.disabled = false;
+      btnStart.disabled = false;
       btnStopTt.classList.add('hidden');
       ttDotEl.classList.remove('busy');
     });
 
     btnStopTt.addEventListener('click', () => { stoppedTt = true; });
 
-    // --- 02. RAPIKAN & CEK AKTIF (PELAN, BERTAHAP & AUTO-RETRY) ---
+    // --- 02. RAPIKAN & CEK AKTIF (1X CEK, TUNGGU PREVIEW MUNCUL DI BAWAH) ---
     function updateDetectedCount() {
       const list = ttOnlyWaEl.checked ? extractWaLinks(inputEl.value) : extractAllHttpsLinks(inputEl.value);
       statTotal.textContent = list.length;
@@ -1404,6 +1616,7 @@
     useNumberingEl.addEventListener('change', renderOutputSlides);
 
     btnCleanOnly.addEventListener('click', () => {
+      if (isChecking) return;
       const links = ttOnlyWaEl.checked ? extractWaLinks(inputEl.value) : extractAllHttpsLinks(inputEl.value);
       if (!links.length) return alert('Tidak ada link https:// yang ditemukan.');
 
@@ -1414,178 +1627,172 @@
       copiedSlides = new Set();
       outputTitleEl.textContent = `Hasil Full Link Rapi (${links.length} link — Maks 50/Slide)`;
       statTotal.textContent = links.length;
-      statDone.textContent = '0';
       statValid.textContent = '0';
       statDead.textContent = '0';
       progressBar.style.width = '100%';
       checkStatusEl.textContent = `Berhasil merapikan ${links.length} link unik (dibagi menjadi ${getTotalSlides()} slide).`;
       renderOutputSlides();
-      renderLists();
+      resetPreviewLists();
     });
 
-    async function runWaCheck(targetLinks = null, appendMode = false) {
-      const links = targetLinks || extractWaLinks(inputEl.value);
+    async function runWaCheck(targetLinks = null) {
+      if (isChecking) return;
+      const links = targetLinks ? dedupeWaLinks(targetLinks) : extractWaLinks(inputEl.value);
       if (!links.length) return alert('Tidak ada link https://chat.whatsapp.com/ yang ditemukan.');
 
       stopped = false;
       isChecking = true;
       const mustHavePic = requirePicEl.checked;
 
-      if (!appendMode) {
-        currentOutputUrls = [];
-        activeRecords = [];
-        invalidRecords = [];
-        currentSlide = 1;
-        copiedSlides = new Set();
-        renderOutputSlides();
-      } else {
-        // Saat cek ulang invalid, bersihkan dulu daftar invalid sementara
-        invalidRecords = [];
-      }
-
-      renderLists();
+      currentOutputUrls = [];
+      activeRecords = [];
+      invalidRecords = [];
+      currentSlide = 1;
+      copiedSlides = new Set();
+      renderOutputSlides();
+      resetPreviewLists();
       outputTitleEl.textContent = 'Hasil Full Link WA Aktif (Maks 50 per Slide)';
 
-      const batchSize = checkMode === 'slow' ? 1 : 2;
-      const batchDelay = checkMode === 'slow' ? 800 : 600;
+      const checkedKeys = new Set();
+      const afterPreviewDelay = checkMode === 'slow' ? 1000 : 450;
 
-      let checkedCount = 0;
-      const retryQueue = [];
-
-      statTotal.textContent = appendMode ? activeRecords.length + links.length : links.length;
-      statDone.textContent = appendMode ? activeRecords.length : 0;
-      statValid.textContent = activeRecords.length;
-      statDead.textContent = 0;
+      statTotal.textContent = links.length;
+      statValid.textContent = '0';
+      statDead.textContent = '0';
       progressBar.style.width = '0%';
 
       btnStart.disabled = true;
       btnCleanOnly.disabled = true;
-      btnRecheckInvalid.classList.add('hidden');
+      btnFetchTt.disabled = true;
+      btnClearInput.disabled = true;
       btnStop.classList.remove('hidden');
+      previewLiveBadge.classList.remove('hidden');
+      liveCheckPreview.classList.remove('hidden');
 
-      // Tahap 1: Cek utama secara pelan dan bertahap
-      for (let i = 0; i < links.length; i += batchSize) {
-        if (stopped) break;
-
-        const batch = links.slice(i, i + batchSize);
-        checkStatusEl.textContent = `Memeriksa link ${Math.min(i + batch.length, links.length)} dari ${links.length} (mode ${checkMode === 'slow' ? 'Santai' : 'Normal'})...`;
-
-        try {
-          const res = await fetch('/api/check', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ urls: batch })
-          });
-          const data = await res.json();
-          const results = Array.isArray(data.results) ? data.results : [];
-
-          for (const r of results) {
-            const isActive = r.ok && r.hasTitle && (!mustHavePic || r.hasPic);
-            if (isActive) {
-              if (!currentOutputUrls.includes(r.url)) {
-                currentOutputUrls.push(r.url);
-                activeRecords.push(r);
-              }
-            } else if (r.retryable) {
-              // Jangan langsung masuk invalid — masukkan ke antrean cek ulang
-              retryQueue.push(r);
-            } else {
-              invalidRecords.push(r);
-            }
-          }
-        } catch {
-          for (const u of batch) {
-            retryQueue.push({ url: u, retryable: true, reason: 'Koneksi timeout' });
-          }
-        }
-
-        checkedCount += batch.length;
-        statDone.textContent = appendMode ? activeRecords.length + invalidRecords.length : checkedCount;
-        statValid.textContent = activeRecords.length;
-        statDead.textContent = invalidRecords.length;
-        progressBar.style.width = `${Math.round((checkedCount / links.length) * 100)}%`;
-
-        renderOutputSlides();
-        renderLists();
-
-        if (i + batchSize < links.length && !stopped) {
-          await sleep(batchDelay);
-        }
-      }
-
-      // Tahap 2: Otomatis cek ulang link yang sempat timeout / kena limit sementara (1 per 1 lebih pelan)
-      if (retryQueue.length > 0 && !stopped) {
-        checkStatusEl.textContent = `Menunggu 2,5 detik lalu mengecek ulang ${retryQueue.length} link yang sempat timeout/limit...`;
-        await sleep(2500);
-
-        for (let i = 0; i < retryQueue.length; i++) {
+      try {
+        // Cek 1 per 1 secara berurutan, tepat 1x per link (tidak pernah cek 2x),
+        // dan wajib menunggu sampai preview di bagian bawah muncul sebelum lanjut ke link berikutnya.
+        for (let i = 0; i < links.length; i++) {
           if (stopped) break;
-          const item = retryQueue[i];
-          checkStatusEl.textContent = `Cek ulang otomatis (${i + 1}/${retryQueue.length}) agar tidak salah masuk invalid...`;
 
+          const url = links[i];
+          const codeKey = getWaInviteCode(url) || url;
+          if (checkedKeys.has(codeKey)) continue;
+          checkedKeys.add(codeKey);
+
+          const num = i + 1;
+          checkStatusEl.textContent = `Memeriksa link ${num} dari ${links.length} — menunggu preview muncul di bawah...`;
+          setLivePreviewStatus(
+            `Memeriksa link ${num}/${links.length} — mengambil data grup...`,
+            url,
+            `Cek ${num}/${links.length}`
+          );
+
+          let r;
           try {
             const res = await fetch('/api/check', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ urls: [item.url] })
+              body: JSON.stringify({ urls: [url], index: i })
             });
             const data = await res.json();
-            const r = (data.results && data.results[0]) || { url: item.url, ok: false, retryable: true, reason: 'Gagal saat cek ulang' };
-
-            const isActive = r.ok && r.hasTitle && (!mustHavePic || r.hasPic);
-            if (isActive) {
-              if (!currentOutputUrls.includes(r.url)) {
-                currentOutputUrls.push(r.url);
-                activeRecords.push(r);
-              }
+            if (!res.ok) {
+              r = {
+                url,
+                ok: false,
+                hasTitle: false,
+                hasPic: false,
+                title: '',
+                image: '',
+                reason: data.error || `HTTP ${res.status}`
+              };
             } else {
-              invalidRecords.push(r);
+              r = (Array.isArray(data.results) && data.results[0]) || {
+                url,
+                ok: false,
+                hasTitle: false,
+                hasPic: false,
+                title: '',
+                image: '',
+                reason: 'Respon preview kosong'
+              };
             }
           } catch {
-            invalidRecords.push({ url: item.url, ok: false, retryable: true, reason: 'Timeout saat cek ulang' });
+            r = {
+              url,
+              ok: false,
+              hasTitle: false,
+              hasPic: false,
+              title: '',
+              image: '',
+              reason: 'Timeout / koneksi gagal'
+            };
           }
 
-          statValid.textContent = activeRecords.length;
-          statDead.textContent = invalidRecords.length;
-          renderOutputSlides();
-          renderLists();
+          const isActive = Boolean(r.ok && r.hasTitle && (!mustHavePic || r.hasPic));
+          if (isActive) {
+            currentOutputUrls.push(r.url);
+            activeRecords.push(r);
+            statValid.textContent = activeRecords.length;
+            updateTabCounters();
+            renderOutputSlides();
 
-          if (i + 1 < retryQueue.length && !stopped) {
-            await sleep(1100);
+            setLivePreviewStatus(
+              `Menunggu preview tampil di bawah: ${r.title}`,
+              r.url,
+              `Memuat preview ${num}/${links.length}`
+            );
+            await appendActivePreviewAndWait(r, activeRecords.length);
+
+            setLivePreviewStatus(
+              `Preview muncul: ${r.title}`,
+              r.url,
+              `Tampil ${num}/${links.length}`
+            );
+          } else {
+            invalidRecords.push(r);
+            statDead.textContent = invalidRecords.length;
+            updateTabCounters();
+
+            setLivePreviewStatus(
+              `Link ${num}/${links.length} invalid (${r.reason || 'Tidak aktif'})`,
+              r.url,
+              `Invalid ${num}/${links.length}`
+            );
+            await appendInvalidPreviewAndWait(r, invalidRecords.length);
+          }
+
+          progressBar.style.width = `${Math.round((num / links.length) * 100)}%`;
+
+          if (i + 1 < links.length && !stopped) {
+            await sleep(afterPreviewDelay);
           }
         }
-      }
+      } finally {
+        isChecking = false;
+        btnStart.disabled = false;
+        btnCleanOnly.disabled = false;
+        btnFetchTt.disabled = false;
+        btnClearInput.disabled = false;
+        btnStop.classList.add('hidden');
+        previewLiveBadge.classList.add('hidden');
+        liveCheckPreview.classList.add('hidden');
+        updateTabCounters();
 
-      isChecking = false;
-      btnStart.disabled = false;
-      btnCleanOnly.disabled = false;
-      btnStop.classList.add('hidden');
-      renderLists();
-
-      const totalSlides = getTotalSlides();
-      if (stopped) {
-        checkStatusEl.textContent = `Dihentikan. ${activeRecords.length} aktif (${totalSlides} slide), ${invalidRecords.length} invalid.`;
-      } else {
-        checkStatusEl.textContent = `Selesai! ${activeRecords.length} grup aktif (${totalSlides} slide, maks 50/slide) dan ${invalidRecords.length} invalid.`;
+        const totalSlides = getTotalSlides();
+        if (stopped) {
+          checkStatusEl.textContent = `Dihentikan. ${activeRecords.length} aktif (${totalSlides} slide), ${invalidRecords.length} invalid.`;
+        } else {
+          checkStatusEl.textContent = `Selesai! ${activeRecords.length} grup aktif (${totalSlides} slide, maks 50/slide) dan ${invalidRecords.length} invalid.`;
+        }
       }
     }
 
-    btnStart.addEventListener('click', () => runWaCheck(null, false));
+    btnStart.addEventListener('click', () => runWaCheck(null));
     btnStop.addEventListener('click', () => { stopped = true; });
 
-    btnRecheckInvalid.addEventListener('click', () => {
-      if (!invalidRecords.length || isChecking) return;
-      const urlsToRecheck = invalidRecords.map(r => r.url);
-      // Paksa mode pelan untuk cek ulang invalid
-      const prevMode = checkMode;
-      checkMode = 'slow';
-      runWaCheck(urlsToRecheck, true).finally(() => {
-        checkMode = prevMode;
-      });
-    });
-
     // Init
-    renderLists();
+    resetPreviewLists();
   </script>
 </body>
 </html>
