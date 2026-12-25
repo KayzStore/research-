@@ -23,6 +23,7 @@
       --accent-soft: rgba(30, 169, 82, 0.13);
       --accent-text: #4ade80;
       --danger: #dc2626;
+      --danger-hover: #b91c1c;
       --danger-soft: rgba(220, 38, 38, 0.13);
       --danger-text: #f87171;
       --warn-soft: rgba(245, 158, 11, 0.13);
@@ -47,6 +48,7 @@
       --accent-soft: rgba(21, 128, 61, 0.09);
       --accent-text: #15803d;
       --danger: #dc2626;
+      --danger-hover: #b91c1c;
       --danger-soft: rgba(220, 38, 38, 0.09);
       --danger-text: #b91c1c;
       --warn-soft: rgba(217, 119, 6, 0.1);
@@ -80,7 +82,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .brand {
@@ -103,7 +105,7 @@
 
     .brand-text { min-width: 0; }
     .brand-title {
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       letter-spacing: -0.015em;
       margin: 0;
@@ -112,15 +114,18 @@
       text-overflow: ellipsis;
     }
     .brand-sub {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       color: var(--text-3);
       margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
 
@@ -138,23 +143,35 @@
       white-space: nowrap;
     }
 
-    .theme-btn {
+    .theme-btn, .reset-all-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       background: var(--surface-2);
       color: var(--text-2);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 0.8rem;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 0.79rem;
       font-weight: 600;
       cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
     }
     .theme-btn:hover {
       border-color: var(--border-strong);
       color: var(--text);
+    }
+    .reset-all-btn {
+      color: var(--danger-text);
+      border-color: rgba(220, 38, 38, 0.35);
+      background: var(--danger-soft);
+    }
+    .reset-all-btn:hover {
+      border-color: var(--danger);
+      background: var(--danger);
+      color: #ffffff;
     }
 
     .wrap {
@@ -311,7 +328,7 @@
     }
 
     .btn:active:not(:disabled) { transform: translateY(1px); }
-    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-primary {
       background: var(--accent);
@@ -336,6 +353,7 @@
       background: var(--danger);
       color: #ffffff;
     }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
 
     .btn-sm {
       padding: 6px 11px;
@@ -365,6 +383,10 @@
     .status-dot.busy {
       background: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .status-dot.warn {
+      background: var(--warn-text);
+      box-shadow: 0 0 0 3px var(--warn-soft);
     }
 
     /* --- STATS: TOTAL LINK DITEMUKAN DI TENGAH, BAWAHNYA AKTIF & INVALID --- */
@@ -702,6 +724,9 @@
     .hidden { display: none !important; }
 
     @media (max-width: 600px) {
+      .topbar-inner { padding: 10px 12px; }
+      .brand-title { font-size: 0.88rem; }
+      .theme-btn, .reset-all-btn { padding: 6px 8px; font-size: 0.74rem; }
       .panel-head { padding: 12px 14px; }
       .panel-body { padding: 14px; }
       .toolbar { flex-direction: column; align-items: stretch; }
@@ -724,7 +749,7 @@
         </div>
         <div class="brand-text">
           <h1 class="brand-title">WA Group &amp; TikTok Link Tool</h1>
-          <p class="brand-sub">Cek 1 per 1 tanpa cooldown, begitu hasil muncul langsung lanjut link berikutnya</p>
+          <p class="brand-sub">Cek 1 per 1 rotasi 9 server global anti-429, lanjut langsung setelah hasil muncul</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -732,6 +757,7 @@
           <span class="status-dot busy"></span>
           <span>Latar Belakang Aktif</span>
         </span>
+        <button id="btnResetAll" class="reset-all-btn" type="button">Reset Semua</button>
         <button id="btnTheme" class="theme-btn" type="button">Mode Terang</button>
       </div>
     </div>
@@ -797,10 +823,16 @@
         </div>
 
         <div class="toolbar">
-          <div class="btn-group">
+          <!-- Mode Normal (sebelum/selesai cek) -->
+          <div id="idleActionGroup" class="btn-group">
             <button id="btnCleanOnly" class="btn btn-outline" type="button">Rapikan Saja</button>
-            <button id="btnStop" class="btn btn-danger hidden" type="button">Stop</button>
             <button id="btnStart" class="btn btn-primary" type="button">Rapikan &amp; Cek Aktif</button>
+          </div>
+          <!-- Mode Opsi Cek Aktif: Kembali | Stop | Lanjutkan -->
+          <div id="checkActionGroup" class="btn-group hidden">
+            <button id="btnBackCheck" class="btn btn-outline" type="button">&larr; Kembali</button>
+            <button id="btnStop" class="btn btn-danger" type="button">Stop</button>
+            <button id="btnResume" class="btn btn-primary" type="button" disabled>Lanjutkan</button>
           </div>
         </div>
 
@@ -822,7 +854,7 @@
         <div class="progress-track">
           <div id="progressBar" class="progress-fill"></div>
         </div>
-        <div id="checkStatus" class="check-note">Cek 1 per 1 tanpa cooldown (multi-jalur otomatis) — begitu hasil muncul langsung lanjut ke link berikutnya.</div>
+        <div id="checkStatus" class="check-note">Cek 1 per 1 bergantian di 9 region server global (SG, JP, IN, AU, US-E, US-W, DE, UK, BR) agar stabil cepat tanpa stuck 429.</div>
       </div>
     </section>
 
@@ -879,7 +911,7 @@
           <div class="empty-state">Belum ada link invalid.</div>
         </div>
         <div id="liveCheckPreview" class="live-preview-box hidden">
-          <span class="status-dot busy"></span>
+          <span id="liveDot" class="status-dot busy"></span>
           <div class="live-preview-info">
             <div id="livePreviewStep" class="live-preview-step">Menyiapkan pengecekan...</div>
             <div id="livePreviewUrl" class="live-preview-url"></div>
@@ -891,7 +923,9 @@
 
   <script>
     const SLIDE_SIZE = 50;
-    const STORAGE_KEY = 'wa_tool_bg_state_v4';
+    const STORAGE_KEY = 'wa_tool_bg_state_v5';
+    const DEFAULT_TT_STATUS = 'Siap menarik komentar & balasan dari video TikTok (tetap jalan di latar belakang).';
+    const DEFAULT_CHECK_STATUS = 'Cek 1 per 1 bergantian di 9 region server global (SG, JP, IN, AU, US-E, US-W, DE, UK, BR) agar stabil cepat tanpa stuck 429.';
 
     // Logo bulat WhatsApp putih-hijau seperti preview Undangan Grup WhatsApp resmi
     const WA_INVITE_AVATAR = 'data:image/svg+xml,' + encodeURIComponent(
@@ -904,6 +938,7 @@
 
     // Theme
     const btnTheme = document.getElementById('btnTheme');
+    const btnResetAll = document.getElementById('btnResetAll');
     const savedTheme = localStorage.getItem('wa_tool_theme') || 'dark';
     document.documentElement.setAttribute('data-theme', savedTheme);
     btnTheme.textContent = savedTheme === 'dark' ? 'Mode Terang' : 'Mode Gelap';
@@ -929,9 +964,13 @@
     const btnClearInput = document.getElementById('btnClearInput');
     const requirePicEl = document.getElementById('requirePic');
     const useNumberingEl = document.getElementById('useNumbering');
+    const idleActionGroup = document.getElementById('idleActionGroup');
+    const checkActionGroup = document.getElementById('checkActionGroup');
     const btnStart = document.getElementById('btnStart');
     const btnCleanOnly = document.getElementById('btnCleanOnly');
+    const btnBackCheck = document.getElementById('btnBackCheck');
     const btnStop = document.getElementById('btnStop');
+    const btnResume = document.getElementById('btnResume');
     const checkStatusEl = document.getElementById('checkStatus');
     const progressBar = document.getElementById('progressBar');
 
@@ -959,12 +998,16 @@
     const previewLiveBadge = document.getElementById('previewLiveBadge');
     const previewLiveBadgeText = document.getElementById('previewLiveBadgeText');
     const liveCheckPreview = document.getElementById('liveCheckPreview');
+    const liveDot = document.getElementById('liveDot');
     const livePreviewStep = document.getElementById('livePreviewStep');
     const livePreviewUrl = document.getElementById('livePreviewUrl');
 
     // State
     let isFetchingTt = false;
     let isChecking = false;
+    let inCheckSession = false;
+    let backRequested = false;
+    let resetRequested = false;
 
     let currentOutputUrls = [];
     let activeRecords = [];
@@ -1093,6 +1136,30 @@
       }
     }
 
+    // --- SYNC TOMBOL KONTROL (KEMBALI | STOP | LANJUTKAN) ---
+    function syncCheckControls() {
+      if (inCheckSession) {
+        idleActionGroup.classList.add('hidden');
+        checkActionGroup.classList.remove('hidden');
+        btnBackCheck.disabled = false;
+        btnStop.disabled = !isChecking;
+        const canResume = !isChecking && !isFetchingTt && pendingQueueLinks.length > 0;
+        btnResume.disabled = !canResume;
+        btnResume.textContent = pendingQueueLinks.length > 0 && !isChecking
+          ? `Lanjutkan (${pendingQueueLinks.length})`
+          : 'Lanjutkan';
+      } else {
+        checkActionGroup.classList.add('hidden');
+        idleActionGroup.classList.remove('hidden');
+        btnStart.disabled = isFetchingTt || isChecking;
+        btnCleanOnly.disabled = isFetchingTt || isChecking;
+      }
+
+      btnFetchTt.disabled = isFetchingTt || isChecking;
+      btnClearInput.disabled = isFetchingTt || isChecking;
+      inputEl.readOnly = isChecking;
+    }
+
     // --- UTILITIES ---
     function getWaInviteCode(url) {
       const m = String(url || '').trim().match(/^https:\/\/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]+)/i);
@@ -1149,9 +1216,10 @@
     // --- AUTO-SAVE & AUTO-RESUME STATE ---
     function saveState(statusOverride = null) {
       try {
-        const jobStatus = statusOverride || (isChecking ? 'checking' : isFetchingTt ? 'tiktok' : 'idle');
+        const jobStatus = statusOverride || (isChecking ? 'checking' : isFetchingTt ? 'tiktok' : inCheckSession ? 'stopped' : 'idle');
         const payload = {
           jobStatus,
+          inCheckSession,
           tiktokUrl: tiktokUrlEl.value,
           inputText: inputEl.value,
           requirePic: requirePicEl.checked,
@@ -1176,6 +1244,7 @@
     function clearSavedState() {
       try {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem('wa_tool_bg_state_v4');
         localStorage.removeItem('wa_tool_bg_state_v3');
         localStorage.removeItem('wa_tool_bg_state_v2');
       } catch {}
@@ -1339,9 +1408,10 @@
       invalidEl.innerHTML = '<div class="empty-state">Belum ada link invalid.</div>';
     }
 
-    function setLivePreviewStatus(stepText, urlText = '', badgeText = '') {
+    function setLivePreviewStatus(stepText, urlText = '', badgeText = '', isWaiting = false) {
       livePreviewStep.textContent = stepText;
       livePreviewUrl.textContent = urlText;
+      liveDot.className = isWaiting ? 'status-dot warn' : 'status-dot busy';
       if (badgeText) {
         previewLiveBadgeText.textContent = badgeText;
       }
@@ -1360,7 +1430,6 @@
       });
     }
 
-    // Tampilkan preview grup aktif di Panel 04 dan tunggu sampai muncul sebelum lanjut link berikutnya
     function appendActivePreview(item, indexNumber, waitLoad = true) {
       return new Promise(resolve => {
         const empty = previewEl.querySelector('.empty-state');
@@ -1426,7 +1495,7 @@
             img.src = WA_INVITE_AVATAR;
           }
           finish();
-        }, 3000);
+        }, 2800);
 
         img.addEventListener('load', finish, { once: true });
         img.addEventListener('error', () => {
@@ -1440,7 +1509,6 @@
       });
     }
 
-    // Tampilkan kartu Undangan Grup WhatsApp (invalid / tanpa foto profil) dan tunggu ter-render
     function appendInvalidInviteCard(item, indexNumber) {
       const empty = invalidEl.querySelector('.empty-state');
       if (empty) empty.remove();
@@ -1504,53 +1572,21 @@
       updateTabCounters();
     }
 
-    // --- DEDICATED BACKGROUND WEB WORKER (1 PER 1 TANPA COOLDOWN + MULTI-JALUR OTOMATIS) ---
+    // --- DEDICATED BACKGROUND WEB WORKER (9 GLOBAL VERCEL REGIONS, 1 PER 1, INSTANT STOP/RESUME) ---
     const workerSource = `
       let stoppedTt = false;
       let stoppedCheck = false;
       let itemAckResolver = null;
-
-      const INVALID_TITLES = new Set([
-        '',
-        'whatsapp group invite',
-        'undangan grup whatsapp',
-        'undangan chat grup whatsapp',
-        'undangan obrolan grup',
-        'share on whatsapp',
-        'bagikan di whatsapp',
-        'whatsapp',
-        'log in or sign up',
-        'whatsapp web',
-        'join group chat',
-        'bergabung ke chat'
-      ]);
-
-      const INVALID_TITLE_PATTERNS = /(belum menginstal|don'?t have whatsapp|looks like you|download whatsapp|unduh whatsapp|get whatsapp|install whatsapp|sepertinya anda|whatsapp group invite|undangan grup whatsapp|undangan obrolan grup)/i;
-      const DEFAULT_IMG_REGEX = /(static\\.whatsapp\\.net|rsrc\\.php|whatsapp\\.com\\/img|fbcdn\\.net\\/rsrc|whatsapp_logo|wa_og)/i;
-      const RATE_LIMIT_HTML_REGEX = /(too many requests|rate.?limit|temporarily blocked|try again later|access denied|you'?re temporarily blocked)/i;
+      let activeController = null;
+      let currentJobId = 0;
 
       const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-      function safeFromCodePoint(num) {
-        try {
-          return Number.isFinite(num) && num >= 0 && num <= 0x10ffff ? String.fromCodePoint(num) : '';
-        } catch {
-          return '';
+      function abortActiveFetch() {
+        if (activeController) {
+          try { activeController.abort(); } catch {}
+          activeController = null;
         }
-      }
-
-      function decodeEntities(str) {
-        return String(str || '')
-          .replace(/&#x([0-9a-f]+);/gi, (_, hex) => safeFromCodePoint(parseInt(hex, 16)))
-          .replace(/&#(\\d+);/g, (_, dec) => safeFromCodePoint(parseInt(dec, 10)))
-          .replace(/&amp;/g, '&')
-          .replace(/&quot;/g, '"')
-          .replace(/&#039;|&apos;/g, "'")
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .replace(/&nbsp;/gi, ' ')
-          .replace(/\\s+/g, ' ')
-          .trim();
       }
 
       function getWaInviteCode(url) {
@@ -1558,104 +1594,26 @@
         return m ? m[1] : '';
       }
 
-      function extractBaseInviteUrl(fullUrl) {
-        const code = getWaInviteCode(fullUrl);
-        return code ? 'https://chat.whatsapp.com/' + code : '';
-      }
-
-      function isValidGroupTitle(title) {
-        const clean = String(title || '').trim();
-        if (!clean) return false;
-        if (INVALID_TITLES.has(clean.toLowerCase())) return false;
-        if (INVALID_TITLE_PATTERNS.test(clean)) return false;
-        return true;
-      }
-
-      function getMetaTag(html, prop) {
-        const target = prop.toLowerCase();
-        const metaRe = /<meta\\b[^>]*>/gi;
-        let tagMatch;
-        let foundEmpty = false;
-        while ((tagMatch = metaRe.exec(html)) !== null) {
-          const tag = tagMatch[0];
-          const propMatch = tag.match(/\\b(?:property|name)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
-          if (!propMatch) continue;
-          const foundProp = (propMatch[1] || propMatch[2] || propMatch[3] || '').trim().toLowerCase();
-          if (foundProp !== target) continue;
-          const contentMatch = tag.match(/\\bcontent\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
-          if (contentMatch) {
-            const rawVal = contentMatch[1] || contentMatch[2] || contentMatch[3] || '';
-            const decoded = decodeEntities(rawVal);
-            if (decoded) return { exists: true, value: decoded };
-            foundEmpty = true;
-          } else {
-            foundEmpty = true;
-          }
-        }
-        return { exists: foundEmpty, value: '' };
-      }
-
-      function parseWhatsAppHtml(fullUrl, html) {
-        if (!html || html.length < 400 || RATE_LIMIT_HTML_REGEX.test(html)) {
-          return { url: fullUrl, verified: false, rateLimited: true, error: 'Halaman dibatasi sementara' };
-        }
-        const ogTitle = getMetaTag(html, 'og:title');
-        const twTitle = getMetaTag(html, 'twitter:title');
-        const ogImg = getMetaTag(html, 'og:image');
-        const twImg = getMetaTag(html, 'twitter:image');
-
-        if (!ogTitle.exists && !twTitle.exists && !ogImg.exists) {
-          return { url: fullUrl, verified: false, rateLimited: true, error: 'Preview halaman WA belum termuat' };
-        }
-
-        const rawTitle = ogTitle.value || twTitle.value || '';
-        const hasTitle = isValidGroupTitle(rawTitle);
-
-        let image = '';
-        if (ogImg.value && /^https?:\\/\\//i.test(ogImg.value) && !DEFAULT_IMG_REGEX.test(ogImg.value)) {
-          image = ogImg.value;
-        } else if (twImg.value && /^https?:\\/\\//i.test(twImg.value) && !DEFAULT_IMG_REGEX.test(twImg.value)) {
-          image = twImg.value;
-        } else {
-          const ppsMatch = html.match(/https:\\/\\/pps\\.whatsapp\\.net\\/[^\\s"'<>]+/i);
-          if (ppsMatch && ppsMatch[0]) {
-            const cleaned = decodeEntities(ppsMatch[0]);
-            if (!DEFAULT_IMG_REGEX.test(cleaned)) image = cleaned;
-          }
-        }
-
-        const hasPic = Boolean(image);
-        return {
-          url: fullUrl,
-          verified: true,
-          ok: true,
-          hasTitle,
-          hasPic,
-          title: hasTitle ? rawTitle : 'Undangan Grup WhatsApp',
-          description: 'Undangan obrolan grup',
-          image: hasPic ? image : ''
-        };
-      }
-
-      async function fetchWithTimeout(url, options, timeoutMs) {
+      async function fetchWithAbort(url, options, timeoutMs) {
         const controller = new AbortController();
+        activeController = controller;
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
           return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
         } finally {
           clearTimeout(timer);
+          if (activeController === controller) activeController = null;
         }
       }
 
-      // Tunggu main thread selesai menampilkan hasil link ini di layar sebelum lanjut link berikutnya
       function waitItemRendered(itemSeq) {
         return new Promise(resolve => {
           const fallback = setTimeout(() => {
             itemAckResolver = null;
             resolve();
-          }, 3500);
+          }, 3000);
           itemAckResolver = ackSeq => {
-            if (ackSeq === itemSeq) {
+            if (ackSeq === itemSeq || ackSeq === -1) {
               clearTimeout(fallback);
               itemAckResolver = null;
               resolve();
@@ -1664,187 +1622,90 @@
         });
       }
 
-      // --- MULTI-CHANNEL MANAGER TANPA COOLDOWN (ROTASI LANGSUNG ANTAR JALUR) ---
-      function createChannels() {
+      // 9 Region Vercel berbeda (IP pool berbeda-beda) diputar 1 per 1 agar beban per IP rendah & tidak mentok 429
+      function createRegions() {
         return [
-          { id: 'node', label: 'Server Utama', tier: 1, softUntil: 0, disabled: false },
-          { id: 'edge', label: 'Server Edge', tier: 1, softUntil: 0, disabled: false },
-          { id: 'allorigins', label: 'Relay Cadangan 1', tier: 2, softUntil: 0, disabled: false },
-          { id: 'codetabs', label: 'Relay Cadangan 2', tier: 2, softUntil: 0, disabled: false },
-          { id: 'microlink', label: 'Relay Cadangan 3', tier: 3, softUntil: 0, disabled: false }
+          { id: 'sin1', path: '/api/check-sin', label: 'Server SG', restUntil: 0, streak429: 0, disabled: false },
+          { id: 'hnd1', path: '/api/check-hnd', label: 'Server JP', restUntil: 0, streak429: 0, disabled: false },
+          { id: 'bom1', path: '/api/check-bom', label: 'Server IN', restUntil: 0, streak429: 0, disabled: false },
+          { id: 'syd1', path: '/api/check-syd', label: 'Server AU', restUntil: 0, streak429: 0, disabled: false },
+          { id: 'node', path: '/api/check',     label: 'Server US-E', restUntil: 0, streak429: 0, disabled: false },
+          { id: 'sfo1', path: '/api/check-sfo', label: 'Server US-W', restUntil: 0, streak429: 0, disabled: false },
+          { id: 'fra1', path: '/api/check-fra', label: 'Server DE', restUntil: 0, streak429: 0, disabled: false },
+          { id: 'lhr1', path: '/api/check-lhr', label: 'Server UK', restUntil: 0, streak429: 0, disabled: false },
+          { id: 'gru1', path: '/api/check-gru', label: 'Server BR', restUntil: 0, streak429: 0, disabled: false }
         ];
       }
 
-      async function callChannel(ch, origin, fullUrl, globalIdx, attempt) {
-        const baseUrl = extractBaseInviteUrl(fullUrl);
-        if (!baseUrl) {
-          return {
-            url: fullUrl,
-            verified: true,
-            ok: true,
-            hasTitle: false,
-            hasPic: false,
-            title: 'Undangan Grup WhatsApp',
-            description: 'Undangan obrolan grup',
-            image: ''
-          };
-        }
+      async function callRegion(region, origin, fullUrl, globalIdx, attempt) {
+        try {
+          const res = await fetchWithAbort(origin + region.path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ urls: [fullUrl], index: globalIdx, attempt })
+          }, 9500);
 
-        if (ch.id === 'node' || ch.id === 'edge') {
-          const path = ch.id === 'edge' ? '/api/check-edge' : '/api/check';
-          try {
-            const res = await fetchWithTimeout(origin + path, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ urls: [fullUrl], index: globalIdx, attempt })
-            }, 10000);
-
-            if (res.status === 404 && ch.id === 'edge') {
-              ch.disabled = true;
-              return { url: fullUrl, verified: false, rateLimited: false, error: 'Edge belum aktif' };
-            }
-            if (!res.ok) {
-              return {
-                url: fullUrl,
-                verified: false,
-                rateLimited: res.status === 429 || res.status === 403,
-                error: 'HTTP ' + res.status
-              };
-            }
-            const data = await res.json();
-            const item = Array.isArray(data.results) && data.results[0];
-            if (!item) {
-              return { url: fullUrl, verified: false, rateLimited: false, error: 'Respon kosong' };
-            }
-            return item;
-          } catch {
-            return { url: fullUrl, verified: false, rateLimited: false, error: 'Timeout server' };
+          if (res.status === 404 && region.id !== 'node') {
+            region.disabled = true;
+            return { url: fullUrl, verified: false, rateLimited: false, missingEndpoint: true, error: 'Endpoint tidak ditemukan' };
           }
-        }
-
-        if (ch.id === 'allorigins') {
-          try {
-            const endpoint = 'https://api.allorigins.win/get?url=' + encodeURIComponent(baseUrl);
-            const res = await fetchWithTimeout(endpoint, { method: 'GET' }, 10000);
-            if (res.status === 429 || res.status === 403 || !res.ok) {
-              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 1 HTTP ' + res.status };
-            }
-            const json = await res.json();
-            const upstreamCode = Number(json && json.status && json.status.http_code || 0);
-            if (upstreamCode === 429 || upstreamCode === 403 || upstreamCode >= 500) {
-              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 1 WA HTTP ' + upstreamCode };
-            }
-            if (upstreamCode === 404 || upstreamCode === 410) {
-              return {
-                url: fullUrl,
-                verified: true,
-                ok: true,
-                hasTitle: false,
-                hasPic: false,
-                title: 'Undangan Grup WhatsApp',
-                description: 'Undangan obrolan grup',
-                image: ''
-              };
-            }
-            return parseWhatsAppHtml(fullUrl, json && json.contents || '');
-          } catch {
-            return { url: fullUrl, verified: false, rateLimited: false, error: 'Relay 1 timeout' };
-          }
-        }
-
-        if (ch.id === 'codetabs') {
-          try {
-            const endpoint = 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(baseUrl);
-            const res = await fetchWithTimeout(endpoint, { method: 'GET' }, 10000);
-            if (res.status === 429 || res.status === 403 || res.status >= 500 || !res.ok) {
-              return { url: fullUrl, verified: false, rateLimited: res.status === 429 || res.status === 403, error: 'Relay 2 HTTP ' + res.status };
-            }
-            const html = await res.text();
-            return parseWhatsAppHtml(fullUrl, html);
-          } catch {
-            return { url: fullUrl, verified: false, rateLimited: false, error: 'Relay 2 timeout' };
-          }
-        }
-
-        if (ch.id === 'microlink') {
-          try {
-            const endpoint = 'https://api.microlink.io/?url=' + encodeURIComponent(baseUrl);
-            const res = await fetchWithTimeout(endpoint, { method: 'GET' }, 11000);
-            if (res.status === 429 || res.status === 403 || !res.ok) {
-              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 3 HTTP ' + res.status };
-            }
-            const json = await res.json();
-            if (!json || json.status !== 'success' || !json.data) {
-              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 3 limit' };
-            }
-            const sc = Number(json.statusCode || 200);
-            if (sc === 429 || sc === 403 || sc >= 500) {
-              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 3 WA HTTP ' + sc };
-            }
-            if (sc === 404 || sc === 410) {
-              return {
-                url: fullUrl,
-                verified: true,
-                ok: true,
-                hasTitle: false,
-                hasPic: false,
-                title: 'Undangan Grup WhatsApp',
-                description: 'Undangan obrolan grup',
-                image: ''
-              };
-            }
-            const d = json.data;
-            const rawTitle = decodeEntities(d.title || '');
-            const rawDesc = decodeEntities(d.description || '');
-            if (RATE_LIMIT_HTML_REGEX.test(rawTitle + ' ' + rawDesc)) {
-              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 3 dibatasi WA' };
-            }
-            const rawImg = d.image && d.image.url ? String(d.image.url) : '';
-            const hasTitle = isValidGroupTitle(rawTitle);
-            const hasPic = Boolean(rawImg) && /^https?:\\/\\//i.test(rawImg) && !DEFAULT_IMG_REGEX.test(rawImg);
+          if (!res.ok) {
             return {
               url: fullUrl,
-              verified: true,
-              ok: true,
-              hasTitle,
-              hasPic,
-              title: hasTitle ? rawTitle : 'Undangan Grup WhatsApp',
-              description: 'Undangan obrolan grup',
-              image: hasPic ? rawImg : ''
+              verified: false,
+              rateLimited: res.status === 429 || res.status === 403,
+              retryAfterMs: 0,
+              error: 'HTTP ' + res.status
             };
-          } catch {
-            return { url: fullUrl, verified: false, rateLimited: false, error: 'Relay 3 timeout' };
           }
+          const data = await res.json();
+          const item = Array.isArray(data.results) && data.results[0];
+          if (!item) {
+            return { url: fullUrl, verified: false, rateLimited: false, retryAfterMs: 0, error: 'Respon kosong' };
+          }
+          return item;
+        } catch {
+          return {
+            url: fullUrl,
+            verified: false,
+            rateLimited: false,
+            retryAfterMs: 0,
+            aborted: stoppedCheck,
+            error: stoppedCheck ? 'Dihentikan' : 'Timeout / koneksi gagal'
+          };
         }
-
-        return { url: fullUrl, verified: false, rateLimited: false, error: 'Jalur tidak dikenal' };
       }
 
-      // Pilih jalur berikutnya tanpa pernah memblokir/menunggu cooldown
-      function pickNextChannel(channels, triedIds, rrIndex) {
+      function pickReadyRegion(regions, rrIndex) {
         const now = Date.now();
-        const candidates = channels.filter(c => !c.disabled && !triedIds.has(c.id));
-        if (!candidates.length) return null;
+        const ready = regions.filter(r => !r.disabled && r.restUntil <= now);
+        if (!ready.length) return null;
+        return ready[rrIndex % ready.length];
+      }
 
-        // 1. Prioritaskan jalur yang sedang sehat (softUntil <= now), urut tier 1 -> 2 -> 3
-        const healthy = candidates.filter(c => c.softUntil <= now);
-        if (healthy.length > 0) {
-          for (const tier of [1, 2, 3]) {
-            const tierList = healthy.filter(c => c.tier === tier);
-            if (tierList.length > 0) {
-              return tierList[rrIndex % tierList.length];
-            }
-          }
-          return healthy[0];
+      function markRegionFailure(region, result) {
+        const now = Date.now();
+        if (result && result.missingEndpoint) return;
+        if (result && result.rateLimited) {
+          region.streak429++;
+          // Istirahatkan HANYA region yang kena 429 (65s -> 125s -> 180s) agar 8 region lain langsung lanjut jalan tanpa spam
+          const baseRest = Math.min(65000 + (region.streak429 - 1) * 60000, 180000);
+          const waitMs = Math.max(baseRest, Number(result.retryAfterMs || 0));
+          region.restUntil = now + waitMs;
+        } else {
+          // Error jaringan/timeout ringan -> istirahatkan 10 detik, pindah ke region lain
+          region.restUntil = now + 10000;
         }
+      }
 
-        // 2. Jika semua kandidat baru saja kena limit, tetap pilih yang paling lama beristirahat (tanpa menunggu cd)
-        candidates.sort((a, b) => a.softUntil - b.softUntil);
-        return candidates[0];
+      function markRegionSuccess(region) {
+        region.streak429 = 0;
+        region.restUntil = 0;
       }
 
       async function runTikTokJob(cfg) {
         stoppedTt = false;
+        const jobId = ++currentJobId;
         const origin = cfg.origin;
         const url = cfg.url;
         const onlyWa = Boolean(cfg.onlyWa);
@@ -1881,12 +1742,12 @@
         let stopReason = '';
 
         try {
-          self.postMessage({ type: 'tt_progress', status: 'Membaca info & caption video...', links: [] });
-          const infoRes = await fetch(origin + '/api/tiktok', {
+          self.postMessage({ type: 'tt_progress', jobId, status: 'Membaca info & caption video...', links: [] });
+          const infoRes = await fetchWithAbort(origin + '/api/tiktok', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url, action: 'info' })
-          });
+          }, 12000);
           const infoData = await infoRes.json();
           if (infoRes.ok) {
             globalVideoId = infoData.videoId || '';
@@ -1902,18 +1763,19 @@
           let retryCount = 0;
           let useVideoId = false;
 
-          while (!stoppedTt) {
+          while (!stoppedTt && jobId === currentJobId) {
             const currentPage = pagesDone + 1;
             const totalInfo = videoCommentTotal > 0 ? '/' + videoCommentTotal : '';
             self.postMessage({
               type: 'tt_progress',
+              jobId,
               status: 'Menarik komentar hal ' + currentPage + ' (cursor ' + cursor + ') — ' + totalComments + totalInfo + ' komen, ' + replyQueue.length + ' berbalasan, ' + found.size + ' link',
               links: Array.from(found)
             });
 
             let res, data;
             try {
-              res = await fetch(origin + '/api/tiktok', {
+              res = await fetchWithAbort(origin + '/api/tiktok', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -1923,22 +1785,25 @@
                   action: 'comments',
                   cursor
                 })
-              });
+              }, 12000);
               data = await res.json();
             } catch {
               res = { ok: false };
-              data = { error: 'Koneksi terputus' };
+              data = { error: stoppedTt ? 'Dihentikan' : 'Koneksi terputus' };
             }
+
+            if (stoppedTt) break;
 
             if (!res.ok) {
               retryCount++;
               if (retryCount <= 3) {
                 self.postMessage({
                   type: 'tt_progress',
+                  jobId,
                   status: 'Limit sementara di hal ' + currentPage + ', coba ulang (' + retryCount + '/3)...',
                   links: Array.from(found)
                 });
-                await sleep(2800);
+                await sleep(2600);
                 continue;
               }
               apiError = data.error || 'Gagal memuat komentar';
@@ -1981,6 +1846,7 @@
 
             self.postMessage({
               type: 'tt_progress',
+              jobId,
               status: 'Membaca hal ' + currentPage + ' — ' + totalComments + totalInfo + ' komen, ' + found.size + ' link ditemukan',
               links: Array.from(found)
             });
@@ -1993,7 +1859,7 @@
               emptyStreak++;
               if (emptyStreak === 1 && !useVideoId && globalVideoId) {
                 useVideoId = true;
-                await sleep(1200);
+                await sleep(1100);
                 continue;
               }
               if (emptyStreak >= 2) {
@@ -2014,27 +1880,28 @@
             await sleep(1100);
           }
 
-          if (wantReplies && replyQueue.length > 0 && !stoppedTt) {
+          if (wantReplies && replyQueue.length > 0 && !stoppedTt && jobId === currentJobId) {
             let consecutiveFails = 0;
             await sleep(1100);
 
-            for (let i = 0; i < replyQueue.length && !stoppedTt; i++) {
+            for (let i = 0; i < replyQueue.length && !stoppedTt && jobId === currentJobId; i++) {
               const target = replyQueue[i];
               const threadSeenIds = new Set();
               let rCursor = 0;
               let rEmptyStreak = 0;
               let rRetry = 0;
 
-              while (!stoppedTt) {
+              while (!stoppedTt && jobId === currentJobId) {
                 self.postMessage({
                   type: 'tt_progress',
+                  jobId,
                   status: 'Membuka balasan (' + (i + 1) + '/' + replyQueue.length + ') — ' + totalReplies + ' balasan dibaca, ' + found.size + ' link',
                   links: Array.from(found)
                 });
 
                 let rRes, rData;
                 try {
-                  rRes = await fetch(origin + '/api/tiktok', {
+                  rRes = await fetchWithAbort(origin + '/api/tiktok', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -2044,17 +1911,19 @@
                       commentId: target.commentId,
                       cursor: rCursor
                     })
-                  });
+                  }, 12000);
                   rData = await rRes.json();
                 } catch {
                   rRes = { ok: false };
-                  rData = { error: 'Koneksi balasan terputus' };
+                  rData = { error: stoppedTt ? 'Dihentikan' : 'Koneksi balasan terputus' };
                 }
+
+                if (stoppedTt) break;
 
                 if (!rRes.ok) {
                   rRetry++;
                   if (rRetry <= 2) {
-                    await sleep(2400);
+                    await sleep(2200);
                     continue;
                   }
                   consecutiveFails++;
@@ -2085,6 +1954,7 @@
 
                 self.postMessage({
                   type: 'tt_progress',
+                  jobId,
                   status: 'Balasan (' + (i + 1) + '/' + replyQueue.length + ') — ' + totalReplies + ' balasan, ' + found.size + ' link',
                   links: Array.from(found)
                 });
@@ -2111,6 +1981,8 @@
             }
           }
 
+          if (jobId !== currentJobId) return;
+
           const finalArr = Array.from(found);
           const notes = [];
           if (stoppedTt) notes.push('dihentikan manual');
@@ -2123,6 +1995,7 @@
 
           self.postMessage({
             type: 'tt_done',
+            jobId,
             stopped: stoppedTt,
             links: finalArr,
             summary,
@@ -2139,11 +2012,13 @@
             });
           }
         } catch (err) {
+          if (jobId !== currentJobId) return;
           self.postMessage({
             type: 'tt_done',
+            jobId,
             stopped: stoppedTt,
             links: Array.from(found),
-            summary: 'Error: ' + (err && err.message ? err.message : 'Gagal menarik komentar'),
+            summary: stoppedTt ? 'Pengambilan komentar TikTok dihentikan.' : ('Error: ' + (err && err.message ? err.message : 'Gagal menarik komentar')),
             autoCheck: false
           });
         }
@@ -2151,97 +2026,146 @@
 
       async function runWaCheckJob(cfg) {
         stoppedCheck = false;
+        const jobId = ++currentJobId;
         const origin = cfg.origin;
         const links = Array.isArray(cfg.links) ? cfg.links : [];
         const mustHavePic = Boolean(cfg.mustHavePic);
         const totalCount = Number(cfg.totalCount || links.length);
         let verifiedSoFar = Number(cfg.initialVerifiedCount || 0);
 
-        const channels = createChannels();
+        const regions = createRegions();
         let rrIndex = 0;
 
         self.postMessage({
           type: 'check_started',
+          jobId,
           totalCount,
           verifiedSoFar
         });
 
-        // Cek 1 per 1 tanpa cooldown: setelah hasil muncul di preview, langsung lanjut ke link berikutnya
         for (let i = 0; i < links.length; i++) {
-          if (stoppedCheck) break;
+          if (stoppedCheck || jobId !== currentJobId) break;
 
           const url = links[i];
           const currentNum = verifiedSoFar + 1;
           let attempt = 0;
+          let non429Fails = 0;
           let verifiedResult = null;
-          let verifiedChannel = null;
-          let triedIds = new Set();
-          let sweepStart = Date.now();
+          let verifiedRegion = null;
 
-          while (!stoppedCheck && !verifiedResult) {
-            let ch = pickNextChannel(channels, triedIds, rrIndex);
-            if (!ch) {
-              // Semua jalur sudah dicoba di putaran ini -> langsung ulangi putaran tanpa cooldown panjang
-              const sweepElapsed = Date.now() - sweepStart;
-              triedIds = new Set();
-              if (sweepElapsed < 300) {
-                await sleep(300);
+          while (!stoppedCheck && jobId === currentJobId && !verifiedResult) {
+            let region = pickReadyRegion(regions, rrIndex);
+
+            // Jika SEMUA 9 server global sedang kena limit 429 bersamaan, tunggu dengan tenang (JANGAN spam 4x/dtk!)
+            while (!region && !stoppedCheck && jobId === currentJobId) {
+              const enabled = regions.filter(r => !r.disabled);
+              if (!enabled.length) break;
+
+              let earliest = enabled[0].restUntil;
+              for (let k = 1; k < enabled.length; k++) {
+                if (enabled[k].restUntil < earliest) earliest = enabled[k].restUntil;
               }
-              sweepStart = Date.now();
-              ch = pickNextChannel(channels, triedIds, rrIndex);
-              if (!ch) break;
-            }
+              const remainMs = earliest - Date.now();
+              if (remainMs <= 0) {
+                region = pickReadyRegion(regions, rrIndex);
+                break;
+              }
 
-            triedIds.add(ch.id);
-
-            self.postMessage({
-              type: 'check_progress',
-              currentNum,
-              verifiedSoFar,
-              totalCount,
-              currentUrl: url,
-              stepText: 'Mengecek link ' + currentNum + '/' + totalCount + ' via ' + ch.label + (attempt > 0 ? ' (coba ke-' + (attempt + 1) + ')' : '') + '...'
-            });
-
-            const r = await callChannel(ch, origin, url, verifiedSoFar, attempt);
-            attempt++;
-            rrIndex++;
-
-            if (r && r.verified) {
-              ch.softUntil = 0;
-              verifiedResult = r;
-              verifiedChannel = ch;
-            } else {
-              // Turunkan prioritas sementara jalur yang kena 429/error dan LANGSUNG pindah jalur lain tanpa cd
-              ch.softUntil = Date.now() + (r && r.rateLimited ? 45000 : 10000);
-              const nextPreview = pickNextChannel(channels, triedIds, rrIndex);
+              const waitSec = Math.ceil(remainMs / 1000);
               self.postMessage({
                 type: 'check_progress',
+                jobId,
                 currentNum,
                 verifiedSoFar,
                 totalCount,
                 currentUrl: url,
-                stepText: 'Link ' + currentNum + '/' + totalCount + ': ' + ch.label + ' (' + ((r && r.error) || 'gagal') + ') — langsung pindah ke ' + (nextPreview ? nextPreview.label : 'jalur lain') + '...'
+                waiting: true,
+                stepText: 'Link ' + currentNum + '/' + totalCount + ' — semua server sedang pulihkan limit WA, otomatis lanjut dalam ' + waitSec + ' dtk...'
               });
+
+              // Tidur per 500ms agar tombol Stop / Kembali tetap bereaksi instan
+              await sleep(Math.min(500, remainMs));
+              region = pickReadyRegion(regions, rrIndex);
+            }
+
+            if (stoppedCheck || jobId !== currentJobId || !region) break;
+
+            const readyCount = regions.filter(r => !r.disabled && r.restUntil <= Date.now()).length;
+            self.postMessage({
+              type: 'check_progress',
+              jobId,
+              currentNum,
+              verifiedSoFar,
+              totalCount,
+              currentUrl: url,
+              waiting: false,
+              stepText: 'Mengecek link ' + currentNum + '/' + totalCount + ' via ' + region.label + ' (' + readyCount + ' server siap)' + (attempt > 0 ? ' — coba ke-' + (attempt + 1) : '') + '...'
+            });
+
+            const r = await callRegion(region, origin, url, verifiedSoFar, attempt);
+            attempt++;
+            rrIndex++;
+
+            if (stoppedCheck || jobId !== currentJobId) break;
+
+            if (r && r.verified) {
+              markRegionSuccess(region);
+              verifiedResult = r;
+              verifiedRegion = region;
+            } else {
+              markRegionFailure(region, r);
+              if (r && !r.rateLimited && !r.missingEndpoint) {
+                non429Fails++;
+                // Jika 5 server sehat berturut-turut gagal non-429 pada link yang sama, tandai invalid agar tidak stuck selamanya
+                if (non429Fails >= 5) {
+                  verifiedResult = {
+                    url,
+                    verified: true,
+                    ok: true,
+                    hasTitle: false,
+                    hasPic: false,
+                    title: 'Undangan Grup WhatsApp',
+                    description: 'Undangan obrolan grup',
+                    image: ''
+                  };
+                  verifiedRegion = region;
+                  break;
+                }
+              }
+
+              // Jika masih ada server lain yang sehat, LANGSUNG pindah tanpa menunggu!
+              const nextReady = pickReadyRegion(regions, rrIndex);
+              if (nextReady) {
+                self.postMessage({
+                  type: 'check_progress',
+                  jobId,
+                  currentNum,
+                  verifiedSoFar,
+                  totalCount,
+                  currentUrl: url,
+                  waiting: false,
+                  stepText: 'Link ' + currentNum + '/' + totalCount + ': ' + region.label + ' (' + ((r && r.error) || 'limit') + ') — langsung pindah ke ' + nextReady.label + '...'
+                });
+              }
             }
           }
 
-          if (stoppedCheck || !verifiedResult) break;
+          if (stoppedCheck || jobId !== currentJobId || !verifiedResult) break;
 
           verifiedSoFar++;
           const isActive = Boolean(verifiedResult.ok && verifiedResult.hasTitle && (!mustHavePic || verifiedResult.hasPic));
           const remainingUrls = links.slice(i + 1);
           const itemSeq = verifiedSoFar;
 
-          // Siapkan listener ack SEBELUM kirim hasil agar tidak terlewat
           const renderAckPromise = waitItemRendered(itemSeq);
 
           self.postMessage({
             type: 'check_item_verified',
+            jobId,
             itemSeq,
             verifiedSoFar,
             totalCount,
-            channelLabel: verifiedChannel ? verifiedChannel.label : 'OK',
+            channelLabel: verifiedRegion ? verifiedRegion.label : 'OK',
             isActive,
             record: {
               url: verifiedResult.url || url,
@@ -2254,12 +2178,15 @@
             remainingUrls
           });
 
-          // Tunggu hasil link ini benar-benar muncul di layar, lalu LANGSUNG lanjut ke link berikutnya tanpa cd
+          // Tunggu hasil tampil di layar, lalu LANGSUNG lanjut link berikutnya tanpa cooldown!
           await renderAckPromise;
         }
 
+        if (jobId !== currentJobId) return;
+
         self.postMessage({
           type: 'check_done',
+          jobId,
           stopped: stoppedCheck,
           verifiedSoFar,
           totalCount
@@ -2272,10 +2199,19 @@
           runTikTokJob(msg);
         } else if (msg.type === 'STOP_TIKTOK') {
           stoppedTt = true;
+          abortActiveFetch();
         } else if (msg.type === 'START_CHECK') {
           runWaCheckJob(msg);
         } else if (msg.type === 'STOP_CHECK') {
           stoppedCheck = true;
+          abortActiveFetch();
+          if (itemAckResolver) itemAckResolver(-1);
+        } else if (msg.type === 'STOP_ALL') {
+          stoppedTt = true;
+          stoppedCheck = true;
+          currentJobId++;
+          abortActiveFetch();
+          if (itemAckResolver) itemAckResolver(-1);
         } else if (msg.type === 'ITEM_RENDERED') {
           if (itemAckResolver) itemAckResolver(msg.itemSeq);
         }
@@ -2286,6 +2222,7 @@
 
     bgWorker.onmessage = async e => {
       const msg = e.data || {};
+      if (resetRequested) return;
 
       if (msg.type === 'tt_progress') {
         ttStatusEl.textContent = msg.status;
@@ -2299,7 +2236,6 @@
 
       else if (msg.type === 'tt_done') {
         isFetchingTt = false;
-        btnFetchTt.disabled = false;
         btnStopTt.classList.add('hidden');
         ttDotEl.classList.remove('busy');
 
@@ -2324,9 +2260,7 @@
           renderOutputSlides();
         }
 
-        btnStart.disabled = false;
-        btnCleanOnly.disabled = false;
-        btnClearInput.disabled = false;
+        syncCheckControls();
         saveState('done');
         stopBackgroundKeepAlive();
         notifyDone('Ambil Komentar TikTok Selesai', `${finalArr.length} link ditemukan.`);
@@ -2334,15 +2268,13 @@
 
       else if (msg.type === 'check_started') {
         isChecking = true;
+        inCheckSession = true;
+        backRequested = false;
         totalCheckLinks = msg.totalCount;
         statTotal.textContent = msg.totalCount;
-        btnStart.disabled = true;
-        btnCleanOnly.disabled = true;
-        btnFetchTt.disabled = true;
-        btnClearInput.disabled = true;
-        btnStop.classList.remove('hidden');
         previewLiveBadge.classList.remove('hidden');
         liveCheckPreview.classList.remove('hidden');
+        syncCheckControls();
       }
 
       else if (msg.type === 'check_progress') {
@@ -2350,7 +2282,8 @@
         setLivePreviewStatus(
           msg.stepText,
           msg.currentUrl,
-          `Cek ${msg.currentNum}/${msg.totalCount}`
+          msg.waiting ? 'Pemulihan Limit' : `Cek ${msg.currentNum}/${msg.totalCount}`,
+          Boolean(msg.waiting)
         );
         updateMediaSession(`Cek WA: ${msg.verifiedSoFar}/${msg.totalCount} selesai`);
       }
@@ -2367,9 +2300,10 @@
             updateTabCounters();
             renderOutputSlides();
             setLivePreviewStatus(
-              `Hasil muncul (${msg.verifiedSoFar}/${msg.totalCount}): ${rec.title}`,
+              `Hasil muncul (${msg.verifiedSoFar}/${msg.totalCount} · ${msg.channelLabel}): ${rec.title}`,
               rec.url,
-              `${msg.verifiedSoFar}/${msg.totalCount} selesai`
+              `${msg.verifiedSoFar}/${msg.totalCount} selesai`,
+              false
             );
             await appendActivePreview(rec, activeRecords.length, true);
           }
@@ -2378,9 +2312,10 @@
           statDead.textContent = invalidRecords.length;
           updateTabCounters();
           setLivePreviewStatus(
-            `Hasil muncul (${msg.verifiedSoFar}/${msg.totalCount}): Undangan Grup WhatsApp`,
+            `Hasil muncul (${msg.verifiedSoFar}/${msg.totalCount} · ${msg.channelLabel}): Undangan Grup WhatsApp`,
             rec.url,
-            `${msg.verifiedSoFar}/${msg.totalCount} selesai`
+            `${msg.verifiedSoFar}/${msg.totalCount} selesai`,
+            false
           );
           await appendInvalidInviteCard(rec, invalidRecords.length);
         }
@@ -2391,30 +2326,41 @@
         updateMediaSession(`Cek WA: ${msg.verifiedSoFar}/${msg.totalCount} (${activeRecords.length} aktif)`);
         saveState('checking');
 
-        // Begitu hasil sudah muncul, langsung kabari worker untuk lanjut ke link selanjutnya tanpa cd
         bgWorker.postMessage({ type: 'ITEM_RENDERED', itemSeq: msg.itemSeq });
       }
 
       else if (msg.type === 'check_done') {
         isChecking = false;
-        btnStart.disabled = false;
-        btnCleanOnly.disabled = false;
-        btnFetchTt.disabled = false;
-        btnClearInput.disabled = false;
-        btnStop.classList.add('hidden');
         previewLiveBadge.classList.add('hidden');
         liveCheckPreview.classList.add('hidden');
         updateTabCounters();
         renderOutputSlides();
 
         const totalSlides = getTotalSlides();
+
+        if (backRequested) {
+          backRequested = false;
+          inCheckSession = false;
+          pendingQueueLinks = [];
+          checkStatusEl.textContent = `Kembali ke menu utama. ${activeRecords.length} aktif, ${invalidRecords.length} invalid tersimpan.`;
+          syncCheckControls();
+          saveState('idle');
+          stopBackgroundKeepAlive();
+          return;
+        }
+
         if (msg.stopped) {
-          checkStatusEl.textContent = `Dihentikan. ${activeRecords.length} aktif (${totalSlides} slide), ${invalidRecords.length} invalid.`;
+          // Tetap di mode kontrol [Kembali | Stop | Lanjutkan] agar user bisa langsung klik Lanjutkan
+          inCheckSession = true;
+          checkStatusEl.textContent = `Dijeda di ${activeRecords.length + invalidRecords.length}/${totalCheckLinks} link (${pendingQueueLinks.length} tersisa). Klik Lanjutkan untuk meneruskan atau Kembali.`;
+          syncCheckControls();
           saveState('stopped');
         } else {
           pendingQueueLinks = [];
+          inCheckSession = true;
           progressBar.style.width = '100%';
           checkStatusEl.textContent = `Selesai! ${activeRecords.length} grup aktif (${totalSlides} slide, maks 50/slide) dan ${invalidRecords.length} invalid.`;
+          syncCheckControls();
           saveState('done');
           notifyDone(
             'Pengecekan Link WA Selesai!',
@@ -2425,7 +2371,65 @@
       }
     };
 
-    // --- UI CONTROLS ---
+    // --- RESET SEMUA (KANAN ATAS SAMPING MODE TERANG) ---
+    function performResetAll() {
+      const hasContent =
+        isChecking ||
+        isFetchingTt ||
+        Boolean(tiktokUrlEl.value.trim()) ||
+        Boolean(inputEl.value.trim()) ||
+        activeRecords.length > 0 ||
+        invalidRecords.length > 0 ||
+        currentOutputUrls.length > 0;
+
+      if (hasContent && !confirm('Reset semua data, hasil, dan hentikan proses yang sedang berjalan?')) {
+        return;
+      }
+
+      resetRequested = true;
+      bgWorker.postMessage({ type: 'STOP_ALL' });
+
+      isFetchingTt = false;
+      isChecking = false;
+      inCheckSession = false;
+      backRequested = false;
+
+      tiktokUrlEl.value = '';
+      inputEl.value = '';
+      currentOutputUrls = [];
+      activeRecords = [];
+      invalidRecords = [];
+      pendingQueueLinks = [];
+      totalCheckLinks = 0;
+      currentSlide = 1;
+      copiedSlides = new Set();
+
+      statTotal.textContent = '0';
+      statValid.textContent = '0';
+      statDead.textContent = '0';
+      progressBar.style.width = '0%';
+      outputTitleEl.textContent = 'Hasil Full Link (Maks 50 per Slide)';
+      ttStatusEl.textContent = DEFAULT_TT_STATUS;
+      checkStatusEl.textContent = DEFAULT_CHECK_STATUS;
+
+      btnStopTt.classList.add('hidden');
+      ttDotEl.classList.remove('busy');
+      previewLiveBadge.classList.add('hidden');
+      liveCheckPreview.classList.add('hidden');
+
+      renderOutputSlides();
+      resetPreviewLists();
+      switchTab('active');
+      clearSavedState();
+      stopBackgroundKeepAlive();
+      syncCheckControls();
+
+      setTimeout(() => { resetRequested = false; }, 150);
+    }
+
+    btnResetAll.addEventListener('click', performResetAll);
+
+    // --- PANEL 02 CONTROLS ---
     btnClearInput.addEventListener('click', () => {
       if (isChecking || isFetchingTt) return;
       inputEl.value = '';
@@ -2434,13 +2438,17 @@
       invalidRecords = [];
       pendingQueueLinks = [];
       totalCheckLinks = 0;
+      inCheckSession = false;
       statTotal.textContent = '0';
       statValid.textContent = '0';
       statDead.textContent = '0';
       progressBar.style.width = '0%';
+      outputTitleEl.textContent = 'Hasil Full Link (Maks 50 per Slide)';
+      checkStatusEl.textContent = DEFAULT_CHECK_STATUS;
       renderOutputSlides();
       resetPreviewLists();
       clearSavedState();
+      syncCheckControls();
     });
 
     function updateDetectedCount() {
@@ -2462,6 +2470,7 @@
       invalidRecords = [];
       pendingQueueLinks = [];
       totalCheckLinks = links.length;
+      inCheckSession = false;
       currentSlide = 1;
       copiedSlides = new Set();
       outputTitleEl.textContent = `Hasil Full Link Rapi (${links.length} link — Maks 50/Slide)`;
@@ -2472,11 +2481,14 @@
       checkStatusEl.textContent = `Berhasil merapikan ${links.length} link unik (dibagi menjadi ${getTotalSlides()} slide).`;
       renderOutputSlides();
       resetPreviewLists();
+      syncCheckControls();
       saveState('done');
     });
 
     function prepareCheckUiFresh(links) {
       isChecking = true;
+      inCheckSession = true;
+      backRequested = false;
       currentOutputUrls = [];
       activeRecords = [];
       invalidRecords = [];
@@ -2491,13 +2503,9 @@
       statValid.textContent = '0';
       statDead.textContent = '0';
       progressBar.style.width = '0%';
-      btnStart.disabled = true;
-      btnCleanOnly.disabled = true;
-      btnFetchTt.disabled = true;
-      btnClearInput.disabled = true;
-      btnStop.classList.remove('hidden');
       previewLiveBadge.classList.remove('hidden');
       liveCheckPreview.classList.remove('hidden');
+      syncCheckControls();
     }
 
     function startWaCheck(targetLinks = null, resumeMode = false) {
@@ -2512,17 +2520,15 @@
         prepareCheckUiFresh(links);
       } else {
         isChecking = true;
+        inCheckSession = true;
+        backRequested = false;
         initialVerifiedCount = activeRecords.length + invalidRecords.length;
         totalCount = initialVerifiedCount + links.length;
         totalCheckLinks = totalCount;
         pendingQueueLinks = links.slice();
-        btnStart.disabled = true;
-        btnCleanOnly.disabled = true;
-        btnFetchTt.disabled = true;
-        btnClearInput.disabled = true;
-        btnStop.classList.remove('hidden');
         previewLiveBadge.classList.remove('hidden');
         liveCheckPreview.classList.remove('hidden');
+        syncCheckControls();
       }
 
       startBackgroundKeepAlive(`Cek WA: ${initialVerifiedCount}/${totalCount} link`);
@@ -2538,6 +2544,46 @@
       });
     }
 
+    // Tombol Rapikan & Cek Aktif
+    btnStart.addEventListener('click', () => startWaCheck(null, false));
+
+    // Opsi 1: Kembali (keluar dari sesi cek aktif, kembali ke tombol Rapikan Saja & Rapikan & Cek Aktif)
+    btnBackCheck.addEventListener('click', () => {
+      if (isChecking) {
+        backRequested = true;
+        btnBackCheck.disabled = true;
+        btnStop.disabled = true;
+        checkStatusEl.textContent = 'Menghentikan dan kembali ke menu awal...';
+        bgWorker.postMessage({ type: 'STOP_CHECK' });
+      } else {
+        inCheckSession = false;
+        pendingQueueLinks = [];
+        previewLiveBadge.classList.add('hidden');
+        liveCheckPreview.classList.add('hidden');
+        updateDetectedCount();
+        checkStatusEl.textContent = DEFAULT_CHECK_STATUS;
+        syncCheckControls();
+        saveState('idle');
+      }
+    });
+
+    // Opsi 2: Stop (jeda pengecekan di link saat ini, simpan sisa link agar bisa dilanjutkan)
+    btnStop.addEventListener('click', () => {
+      if (!isChecking) return;
+      backRequested = false;
+      btnStop.disabled = true;
+      checkStatusEl.textContent = 'Menghentikan pengecekan...';
+      bgWorker.postMessage({ type: 'STOP_CHECK' });
+    });
+
+    // Opsi 3: Lanjutkan (teruskan tepat dari sisa link yang belum dicek)
+    btnResume.addEventListener('click', () => {
+      if (isChecking || isFetchingTt || !pendingQueueLinks.length) return;
+      checkStatusEl.textContent = `Melanjutkan ${pendingQueueLinks.length} link tersisa...`;
+      startWaCheck(pendingQueueLinks, true);
+    });
+
+    // --- PANEL 01 TIKTOK CONTROLS ---
     btnFetchTt.addEventListener('click', () => {
       if (isChecking || isFetchingTt) return;
       const url = tiktokUrlEl.value.trim();
@@ -2546,13 +2592,10 @@
       }
 
       isFetchingTt = true;
-      btnFetchTt.disabled = true;
-      btnStart.disabled = true;
-      btnCleanOnly.disabled = true;
-      btnClearInput.disabled = true;
       btnStopTt.classList.remove('hidden');
       ttDotEl.classList.add('busy');
       ttStatusEl.textContent = 'Memulai pengambilan komentar TikTok di latar belakang...';
+      syncCheckControls();
 
       startBackgroundKeepAlive('Menarik komentar TikTok...');
       saveState('tiktok');
@@ -2572,11 +2615,6 @@
       bgWorker.postMessage({ type: 'STOP_TIKTOK' });
     });
 
-    btnStart.addEventListener('click', () => startWaCheck(null, false));
-    btnStop.addEventListener('click', () => {
-      bgWorker.postMessage({ type: 'STOP_CHECK' });
-    });
-
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         if (isChecking || isFetchingTt) {
@@ -2592,11 +2630,18 @@
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem('wa_tool_bg_state_v4') ||
           localStorage.getItem('wa_tool_bg_state_v3') ||
           localStorage.getItem('wa_tool_bg_state_v2');
-        if (!raw) return;
+        if (!raw) {
+          syncCheckControls();
+          return;
+        }
         const saved = JSON.parse(raw);
-        if (!saved || typeof saved !== 'object') return;
+        if (!saved || typeof saved !== 'object') {
+          syncCheckControls();
+          return;
+        }
 
         if (saved.tiktokUrl) tiktokUrlEl.value = saved.tiktokUrl;
         if (saved.inputText) inputEl.value = saved.inputText;
@@ -2611,6 +2656,7 @@
         invalidRecords = Array.isArray(saved.invalidRecords) ? saved.invalidRecords : [];
         pendingQueueLinks = Array.isArray(saved.pendingQueueLinks) ? saved.pendingQueueLinks : [];
         totalCheckLinks = Number(saved.totalCheckLinks || (activeRecords.length + invalidRecords.length + pendingQueueLinks.length));
+        inCheckSession = Boolean(saved.inCheckSession || (saved.jobStatus === 'stopped' && pendingQueueLinks.length > 0));
 
         if (saved.outputTitle) outputTitleEl.textContent = saved.outputTitle;
         if (saved.ttStatus) ttStatusEl.textContent = saved.ttStatus;
@@ -2628,12 +2674,15 @@
 
         renderOutputSlides();
         rebuildAllPreviewsFromState();
+        syncCheckControls();
 
         if (saved.jobStatus === 'checking' && pendingQueueLinks.length > 0) {
           checkStatusEl.textContent = `Melanjutkan otomatis ${pendingQueueLinks.length} link tersisa...`;
           startWaCheck(pendingQueueLinks, true);
         }
-      } catch {}
+      } catch {
+        syncCheckControls();
+      }
     }
 
     restoreFromStorage();
