@@ -1,24 +1,9 @@
 const USER_AGENTS = [
-  {
-    ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-    browser: true
-  },
-  {
-    ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36',
-    browser: true
-  },
-  {
-    ua: 'WhatsApp/2.24.16.76 A',
-    browser: false
-  },
-  {
-    ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
-    browser: true
-  },
-  {
-    ua: 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
-    browser: false
-  }
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Mobile Safari/537.36',
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1',
+  'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
 ];
 
 const INVALID_TITLES = new Set([
@@ -105,7 +90,6 @@ function getRealProfileImage(html) {
     return twImg.value;
   }
 
-  // Cadangan khusus foto profil asli dari CDN pps.whatsapp.net saja
   const ppsMatch = html.match(/https:\/\/pps\.whatsapp\.net\/[^\s"'<>]+/i);
   if (ppsMatch && ppsMatch[0]) {
     const cleaned = decodeEntities(ppsMatch[0]);
@@ -132,14 +116,24 @@ function parseRetryAfterMs(headerVal) {
   if (!headerVal) return 0;
   const sec = Number(headerVal);
   if (Number.isFinite(sec) && sec > 0) {
-    return Math.min(Math.max(Math.round(sec * 1000), 3000), 30000);
+    return Math.min(Math.max(Math.round(sec * 1000), 15000), 300000);
   }
   const dt = Date.parse(headerVal);
   if (Number.isFinite(dt)) {
     const diff = dt - Date.now();
-    if (diff > 0) return Math.min(Math.max(diff, 3000), 30000);
+    if (diff > 0) return Math.min(Math.max(diff, 15000), 300000);
   }
   return 0;
+}
+
+async function fetchWithTimeout(url, options, timeoutMs = 8500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function inspectUrl(rawUrl, idx = 0, attempt = 0) {
@@ -176,30 +170,20 @@ async function inspectUrl(rawUrl, idx = 0, attempt = 0) {
     };
   }
 
-  const profile = USER_AGENTS[(idx + attempt) % USER_AGENTS.length];
+  const ua = USER_AGENTS[(idx + attempt) % USER_AGENTS.length];
   const headers = {
-    'User-Agent': profile.ua,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'User-Agent': ua,
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
     'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
-    'Cache-Control': 'no-cache',
-    Pragma: 'no-cache'
+    'Sec-Fetch-Dest': 'document',
+    'Sec-Fetch-Mode': 'navigate',
+    'Sec-Fetch-Site': 'none',
+    'Upgrade-Insecure-Requests': '1'
   };
 
-  if (profile.browser) {
-    headers['Sec-Fetch-Dest'] = 'document';
-    headers['Sec-Fetch-Mode'] = 'navigate';
-    headers['Sec-Fetch-Site'] = 'none';
-    headers['Upgrade-Insecure-Requests'] = '1';
-  }
-
   try {
-    const res = await fetch(baseUrl, {
-      headers,
-      redirect: 'follow',
-      signal: AbortSignal.timeout(8500)
-    });
+    const res = await fetchWithTimeout(baseUrl, { headers, redirect: 'follow' }, 8500);
 
-    // Limit / block sementara / server error -> BELUM terverifikasi, wajib dicek ulang oleh worker
     if (res.status === 429 || res.status === 403 || res.status >= 500) {
       return {
         url: fullUrl,
@@ -211,7 +195,6 @@ async function inspectUrl(rawUrl, idx = 0, attempt = 0) {
       };
     }
 
-    // 404 / 410 = undangan memang tidak ada -> terverifikasi invalid
     if (res.status === 404 || res.status === 410) {
       return {
         url: fullUrl,
@@ -254,7 +237,6 @@ async function inspectUrl(rawUrl, idx = 0, attempt = 0) {
     const ogDesc = getMetaTag(html, 'og:description');
     const ogImg = getMetaTag(html, 'og:image');
 
-    // Jika halaman tidak memuat meta tag OG WhatsApp sama sekali, berarti bukan halaman preview normal -> ulangi
     if (!ogTitle.exists && !twTitle.exists && !ogImg.exists) {
       return {
         url: fullUrl,
@@ -313,7 +295,7 @@ export default async function handler(req, res) {
     const idx = Number.isFinite(Number(body.index)) ? Number(body.index) : 0;
     const attempt = Number.isFinite(Number(body.attempt)) ? Number(body.attempt) : 0;
     const item = await inspectUrl(urls[0], idx, attempt);
-    return res.status(200).json({ results: [item] });
+    return res.status(200).json({ results: [item], source: 'node' });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Internal Server Error' });
   }
