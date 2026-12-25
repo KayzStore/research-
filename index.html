@@ -280,44 +280,11 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 10px;
       margin-top: 14px;
       padding-top: 14px;
       border-top: 1px solid var(--border);
-    }
-
-    .speed-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
-      color: var(--text-2);
-    }
-
-    .segmented {
-      display: inline-flex;
-      background: var(--input);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 2px;
-    }
-
-    .segmented button {
-      padding: 5px 10px;
-      font-size: 0.77rem;
-      font-weight: 600;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--text-2);
-      border: none;
-      cursor: pointer;
-    }
-
-    .segmented button.active {
-      background: var(--surface-2);
-      color: var(--text);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
 
     .btn-group {
@@ -757,7 +724,7 @@
         </div>
         <div class="brand-text">
           <h1 class="brand-title">WA Group &amp; TikTok Link Tool</h1>
-          <p class="brand-sub">Cek per 5 link sampai terverifikasi, berjalan di latar belakang, salin per 50 link</p>
+          <p class="brand-sub">Cek 1 per 1 tanpa cooldown, begitu hasil muncul langsung lanjut link berikutnya</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -830,13 +797,6 @@
         </div>
 
         <div class="toolbar">
-          <div class="speed-group">
-            <span>Tempo cek:</span>
-            <div class="segmented" role="group" aria-label="Kecepatan pengecekan">
-              <button type="button" id="speedSlow" class="active">Santai &amp; Akurat</button>
-              <button type="button" id="speedNormal">Normal</button>
-            </div>
-          </div>
           <div class="btn-group">
             <button id="btnCleanOnly" class="btn btn-outline" type="button">Rapikan Saja</button>
             <button id="btnStop" class="btn btn-danger hidden" type="button">Stop</button>
@@ -862,7 +822,7 @@
         <div class="progress-track">
           <div id="progressBar" class="progress-fill"></div>
         </div>
-        <div id="checkStatus" class="check-note">Cek per 5 link sampai semua 5 terverifikasi (tidak di-skip jika limit/gagal) dan berjalan otomatis di latar belakang.</div>
+        <div id="checkStatus" class="check-note">Cek 1 per 1 tanpa cooldown (multi-jalur otomatis) — begitu hasil muncul langsung lanjut ke link berikutnya.</div>
       </div>
     </section>
 
@@ -931,8 +891,7 @@
 
   <script>
     const SLIDE_SIZE = 50;
-    const BATCH_SIZE = 5;
-    const STORAGE_KEY = 'wa_tool_bg_state_v2';
+    const STORAGE_KEY = 'wa_tool_bg_state_v4';
 
     // Logo bulat WhatsApp putih-hijau seperti preview Undangan Grup WhatsApp resmi
     const WA_INVITE_AVATAR = 'data:image/svg+xml,' + encodeURIComponent(
@@ -970,8 +929,6 @@
     const btnClearInput = document.getElementById('btnClearInput');
     const requirePicEl = document.getElementById('requirePic');
     const useNumberingEl = document.getElementById('useNumbering');
-    const speedSlowBtn = document.getElementById('speedSlow');
-    const speedNormalBtn = document.getElementById('speedNormal');
     const btnStart = document.getElementById('btnStart');
     const btnCleanOnly = document.getElementById('btnCleanOnly');
     const btnStop = document.getElementById('btnStop');
@@ -1006,7 +963,6 @@
     const livePreviewUrl = document.getElementById('livePreviewUrl');
 
     // State
-    let checkMode = 'slow';
     let isFetchingTt = false;
     let isChecking = false;
 
@@ -1027,7 +983,7 @@
     function createSilentWavUrl() {
       if (silentAudioUrl) return silentAudioUrl;
       const sampleRate = 8000;
-      const numSamples = sampleRate; // 1 detik senyap
+      const numSamples = sampleRate;
       const buffer = new ArrayBuffer(44 + numSamples);
       const view = new DataView(buffer);
       const writeStr = (off, str) => {
@@ -1047,7 +1003,7 @@
       writeStr(36, 'data');
       view.setUint32(40, numSamples, true);
       const data = new Uint8Array(buffer, 44);
-      data.fill(128); // 0x80 = senyap total pada 8-bit PCM
+      data.fill(128);
       silentAudioUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
       return silentAudioUrl;
     }
@@ -1079,7 +1035,6 @@
     function startBackgroundKeepAlive(label) {
       bgStatusPill.classList.remove('hidden');
 
-      // 1. Silent Audio Loop agar Chrome Android tidak membekukan tab saat diminimize / ganti aplikasi
       try {
         if (!silentAudioEl) {
           silentAudioEl = new Audio(createSilentWavUrl());
@@ -1093,17 +1048,14 @@
 
       updateMediaSession(label || 'Berjalan di latar belakang...');
 
-      // 2. Web Lock agar Chromium tidak membuang/membekukan tab
       if ('locks' in navigator && !webLockRelease) {
         navigator.locks.request('wa_group_tool_bg_lock', () => new Promise(resolve => {
           webLockRelease = resolve;
         })).catch(() => {});
       }
 
-      // 3. Screen Wake Lock (opsional jika layar menyala)
       acquireWakeLock();
 
-      // 4. Minta izin notifikasi jika masih default (tidak memblokir proses)
       if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission().catch(() => {});
       }
@@ -1202,7 +1154,6 @@
           jobStatus,
           tiktokUrl: tiktokUrlEl.value,
           inputText: inputEl.value,
-          checkMode,
           requirePic: requirePicEl.checked,
           useNumbering: useNumberingEl.checked,
           ttOnlyWa: ttOnlyWaEl.checked,
@@ -1223,7 +1174,11 @@
     }
 
     function clearSavedState() {
-      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem('wa_tool_bg_state_v3');
+        localStorage.removeItem('wa_tool_bg_state_v2');
+      } catch {}
     }
 
     // --- SLIDE RENDERING (MAX 50 PER SLIDE) ---
@@ -1395,7 +1350,7 @@
     function waitForVisiblePaint() {
       if (document.hidden) return Promise.resolve();
       return new Promise(resolve => {
-        const fallback = setTimeout(resolve, 120);
+        const fallback = setTimeout(resolve, 100);
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             clearTimeout(fallback);
@@ -1405,7 +1360,7 @@
       });
     }
 
-    // Render 1 grup aktif di Panel 04 (saat tab terlihat tunggu avatar termuat; saat di latar belakang langsung lanjut)
+    // Tampilkan preview grup aktif di Panel 04 dan tunggu sampai muncul sebelum lanjut link berikutnya
     function appendActivePreview(item, indexNumber, waitLoad = true) {
       return new Promise(resolve => {
         const empty = previewEl.querySelector('.empty-state');
@@ -1471,7 +1426,7 @@
             img.src = WA_INVITE_AVATAR;
           }
           finish();
-        }, 3500);
+        }, 3000);
 
         img.addEventListener('load', finish, { once: true });
         img.addEventListener('error', () => {
@@ -1485,7 +1440,7 @@
       });
     }
 
-    // Render 1 item invalid / tanpa foto profil persis seperti kartu Undangan Grup WhatsApp (Foto ke-3)
+    // Tampilkan kartu Undangan Grup WhatsApp (invalid / tanpa foto profil) dan tunggu ter-render
     function appendInvalidInviteCard(item, indexNumber) {
       const empty = invalidEl.querySelector('.empty-state');
       if (empty) empty.remove();
@@ -1549,35 +1504,343 @@
       updateTabCounters();
     }
 
-    // --- DEDICATED BACKGROUND WEB WORKER (TIKTOK + WA CHECKER 5 PER BATCH) ---
+    // --- DEDICATED BACKGROUND WEB WORKER (1 PER 1 TANPA COOLDOWN + MULTI-JALUR OTOMATIS) ---
     const workerSource = `
-      const BATCH_SIZE = 5;
       let stoppedTt = false;
       let stoppedCheck = false;
-      let batchAckResolver = null;
+      let itemAckResolver = null;
+
+      const INVALID_TITLES = new Set([
+        '',
+        'whatsapp group invite',
+        'undangan grup whatsapp',
+        'undangan chat grup whatsapp',
+        'undangan obrolan grup',
+        'share on whatsapp',
+        'bagikan di whatsapp',
+        'whatsapp',
+        'log in or sign up',
+        'whatsapp web',
+        'join group chat',
+        'bergabung ke chat'
+      ]);
+
+      const INVALID_TITLE_PATTERNS = /(belum menginstal|don'?t have whatsapp|looks like you|download whatsapp|unduh whatsapp|get whatsapp|install whatsapp|sepertinya anda|whatsapp group invite|undangan grup whatsapp|undangan obrolan grup)/i;
+      const DEFAULT_IMG_REGEX = /(static\\.whatsapp\\.net|rsrc\\.php|whatsapp\\.com\\/img|fbcdn\\.net\\/rsrc|whatsapp_logo|wa_og)/i;
+      const RATE_LIMIT_HTML_REGEX = /(too many requests|rate.?limit|temporarily blocked|try again later|access denied|you'?re temporarily blocked)/i;
 
       const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+      function safeFromCodePoint(num) {
+        try {
+          return Number.isFinite(num) && num >= 0 && num <= 0x10ffff ? String.fromCodePoint(num) : '';
+        } catch {
+          return '';
+        }
+      }
+
+      function decodeEntities(str) {
+        return String(str || '')
+          .replace(/&#x([0-9a-f]+);/gi, (_, hex) => safeFromCodePoint(parseInt(hex, 16)))
+          .replace(/&#(\\d+);/g, (_, dec) => safeFromCodePoint(parseInt(dec, 10)))
+          .replace(/&amp;/g, '&')
+          .replace(/&quot;/g, '"')
+          .replace(/&#039;|&apos;/g, "'")
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&nbsp;/gi, ' ')
+          .replace(/\\s+/g, ' ')
+          .trim();
+      }
 
       function getWaInviteCode(url) {
         const m = String(url || '').trim().match(/^https:\\/\\/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9_-]+)/i);
         return m ? m[1] : '';
       }
 
-      function waitBatchRendered(batchIndex) {
+      function extractBaseInviteUrl(fullUrl) {
+        const code = getWaInviteCode(fullUrl);
+        return code ? 'https://chat.whatsapp.com/' + code : '';
+      }
+
+      function isValidGroupTitle(title) {
+        const clean = String(title || '').trim();
+        if (!clean) return false;
+        if (INVALID_TITLES.has(clean.toLowerCase())) return false;
+        if (INVALID_TITLE_PATTERNS.test(clean)) return false;
+        return true;
+      }
+
+      function getMetaTag(html, prop) {
+        const target = prop.toLowerCase();
+        const metaRe = /<meta\\b[^>]*>/gi;
+        let tagMatch;
+        let foundEmpty = false;
+        while ((tagMatch = metaRe.exec(html)) !== null) {
+          const tag = tagMatch[0];
+          const propMatch = tag.match(/\\b(?:property|name)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
+          if (!propMatch) continue;
+          const foundProp = (propMatch[1] || propMatch[2] || propMatch[3] || '').trim().toLowerCase();
+          if (foundProp !== target) continue;
+          const contentMatch = tag.match(/\\bcontent\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
+          if (contentMatch) {
+            const rawVal = contentMatch[1] || contentMatch[2] || contentMatch[3] || '';
+            const decoded = decodeEntities(rawVal);
+            if (decoded) return { exists: true, value: decoded };
+            foundEmpty = true;
+          } else {
+            foundEmpty = true;
+          }
+        }
+        return { exists: foundEmpty, value: '' };
+      }
+
+      function parseWhatsAppHtml(fullUrl, html) {
+        if (!html || html.length < 400 || RATE_LIMIT_HTML_REGEX.test(html)) {
+          return { url: fullUrl, verified: false, rateLimited: true, error: 'Halaman dibatasi sementara' };
+        }
+        const ogTitle = getMetaTag(html, 'og:title');
+        const twTitle = getMetaTag(html, 'twitter:title');
+        const ogImg = getMetaTag(html, 'og:image');
+        const twImg = getMetaTag(html, 'twitter:image');
+
+        if (!ogTitle.exists && !twTitle.exists && !ogImg.exists) {
+          return { url: fullUrl, verified: false, rateLimited: true, error: 'Preview halaman WA belum termuat' };
+        }
+
+        const rawTitle = ogTitle.value || twTitle.value || '';
+        const hasTitle = isValidGroupTitle(rawTitle);
+
+        let image = '';
+        if (ogImg.value && /^https?:\\/\\//i.test(ogImg.value) && !DEFAULT_IMG_REGEX.test(ogImg.value)) {
+          image = ogImg.value;
+        } else if (twImg.value && /^https?:\\/\\//i.test(twImg.value) && !DEFAULT_IMG_REGEX.test(twImg.value)) {
+          image = twImg.value;
+        } else {
+          const ppsMatch = html.match(/https:\\/\\/pps\\.whatsapp\\.net\\/[^\\s"'<>]+/i);
+          if (ppsMatch && ppsMatch[0]) {
+            const cleaned = decodeEntities(ppsMatch[0]);
+            if (!DEFAULT_IMG_REGEX.test(cleaned)) image = cleaned;
+          }
+        }
+
+        const hasPic = Boolean(image);
+        return {
+          url: fullUrl,
+          verified: true,
+          ok: true,
+          hasTitle,
+          hasPic,
+          title: hasTitle ? rawTitle : 'Undangan Grup WhatsApp',
+          description: 'Undangan obrolan grup',
+          image: hasPic ? image : ''
+        };
+      }
+
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      // Tunggu main thread selesai menampilkan hasil link ini di layar sebelum lanjut link berikutnya
+      function waitItemRendered(itemSeq) {
         return new Promise(resolve => {
           const fallback = setTimeout(() => {
-            batchAckResolver = null;
+            itemAckResolver = null;
             resolve();
-          }, 4500);
-          batchAckResolver = ackBatch => {
-            if (ackBatch === batchIndex) {
+          }, 3500);
+          itemAckResolver = ackSeq => {
+            if (ackSeq === itemSeq) {
               clearTimeout(fallback);
-              batchAckResolver = null;
+              itemAckResolver = null;
               resolve();
             }
           };
-          self.postMessage({ type: 'check_batch_ready', batchIndex });
         });
+      }
+
+      // --- MULTI-CHANNEL MANAGER TANPA COOLDOWN (ROTASI LANGSUNG ANTAR JALUR) ---
+      function createChannels() {
+        return [
+          { id: 'node', label: 'Server Utama', tier: 1, softUntil: 0, disabled: false },
+          { id: 'edge', label: 'Server Edge', tier: 1, softUntil: 0, disabled: false },
+          { id: 'allorigins', label: 'Relay Cadangan 1', tier: 2, softUntil: 0, disabled: false },
+          { id: 'codetabs', label: 'Relay Cadangan 2', tier: 2, softUntil: 0, disabled: false },
+          { id: 'microlink', label: 'Relay Cadangan 3', tier: 3, softUntil: 0, disabled: false }
+        ];
+      }
+
+      async function callChannel(ch, origin, fullUrl, globalIdx, attempt) {
+        const baseUrl = extractBaseInviteUrl(fullUrl);
+        if (!baseUrl) {
+          return {
+            url: fullUrl,
+            verified: true,
+            ok: true,
+            hasTitle: false,
+            hasPic: false,
+            title: 'Undangan Grup WhatsApp',
+            description: 'Undangan obrolan grup',
+            image: ''
+          };
+        }
+
+        if (ch.id === 'node' || ch.id === 'edge') {
+          const path = ch.id === 'edge' ? '/api/check-edge' : '/api/check';
+          try {
+            const res = await fetchWithTimeout(origin + path, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ urls: [fullUrl], index: globalIdx, attempt })
+            }, 10000);
+
+            if (res.status === 404 && ch.id === 'edge') {
+              ch.disabled = true;
+              return { url: fullUrl, verified: false, rateLimited: false, error: 'Edge belum aktif' };
+            }
+            if (!res.ok) {
+              return {
+                url: fullUrl,
+                verified: false,
+                rateLimited: res.status === 429 || res.status === 403,
+                error: 'HTTP ' + res.status
+              };
+            }
+            const data = await res.json();
+            const item = Array.isArray(data.results) && data.results[0];
+            if (!item) {
+              return { url: fullUrl, verified: false, rateLimited: false, error: 'Respon kosong' };
+            }
+            return item;
+          } catch {
+            return { url: fullUrl, verified: false, rateLimited: false, error: 'Timeout server' };
+          }
+        }
+
+        if (ch.id === 'allorigins') {
+          try {
+            const endpoint = 'https://api.allorigins.win/get?url=' + encodeURIComponent(baseUrl);
+            const res = await fetchWithTimeout(endpoint, { method: 'GET' }, 10000);
+            if (res.status === 429 || res.status === 403 || !res.ok) {
+              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 1 HTTP ' + res.status };
+            }
+            const json = await res.json();
+            const upstreamCode = Number(json && json.status && json.status.http_code || 0);
+            if (upstreamCode === 429 || upstreamCode === 403 || upstreamCode >= 500) {
+              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 1 WA HTTP ' + upstreamCode };
+            }
+            if (upstreamCode === 404 || upstreamCode === 410) {
+              return {
+                url: fullUrl,
+                verified: true,
+                ok: true,
+                hasTitle: false,
+                hasPic: false,
+                title: 'Undangan Grup WhatsApp',
+                description: 'Undangan obrolan grup',
+                image: ''
+              };
+            }
+            return parseWhatsAppHtml(fullUrl, json && json.contents || '');
+          } catch {
+            return { url: fullUrl, verified: false, rateLimited: false, error: 'Relay 1 timeout' };
+          }
+        }
+
+        if (ch.id === 'codetabs') {
+          try {
+            const endpoint = 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(baseUrl);
+            const res = await fetchWithTimeout(endpoint, { method: 'GET' }, 10000);
+            if (res.status === 429 || res.status === 403 || res.status >= 500 || !res.ok) {
+              return { url: fullUrl, verified: false, rateLimited: res.status === 429 || res.status === 403, error: 'Relay 2 HTTP ' + res.status };
+            }
+            const html = await res.text();
+            return parseWhatsAppHtml(fullUrl, html);
+          } catch {
+            return { url: fullUrl, verified: false, rateLimited: false, error: 'Relay 2 timeout' };
+          }
+        }
+
+        if (ch.id === 'microlink') {
+          try {
+            const endpoint = 'https://api.microlink.io/?url=' + encodeURIComponent(baseUrl);
+            const res = await fetchWithTimeout(endpoint, { method: 'GET' }, 11000);
+            if (res.status === 429 || res.status === 403 || !res.ok) {
+              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 3 HTTP ' + res.status };
+            }
+            const json = await res.json();
+            if (!json || json.status !== 'success' || !json.data) {
+              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 3 limit' };
+            }
+            const sc = Number(json.statusCode || 200);
+            if (sc === 429 || sc === 403 || sc >= 500) {
+              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 3 WA HTTP ' + sc };
+            }
+            if (sc === 404 || sc === 410) {
+              return {
+                url: fullUrl,
+                verified: true,
+                ok: true,
+                hasTitle: false,
+                hasPic: false,
+                title: 'Undangan Grup WhatsApp',
+                description: 'Undangan obrolan grup',
+                image: ''
+              };
+            }
+            const d = json.data;
+            const rawTitle = decodeEntities(d.title || '');
+            const rawDesc = decodeEntities(d.description || '');
+            if (RATE_LIMIT_HTML_REGEX.test(rawTitle + ' ' + rawDesc)) {
+              return { url: fullUrl, verified: false, rateLimited: true, error: 'Relay 3 dibatasi WA' };
+            }
+            const rawImg = d.image && d.image.url ? String(d.image.url) : '';
+            const hasTitle = isValidGroupTitle(rawTitle);
+            const hasPic = Boolean(rawImg) && /^https?:\\/\\//i.test(rawImg) && !DEFAULT_IMG_REGEX.test(rawImg);
+            return {
+              url: fullUrl,
+              verified: true,
+              ok: true,
+              hasTitle,
+              hasPic,
+              title: hasTitle ? rawTitle : 'Undangan Grup WhatsApp',
+              description: 'Undangan obrolan grup',
+              image: hasPic ? rawImg : ''
+            };
+          } catch {
+            return { url: fullUrl, verified: false, rateLimited: false, error: 'Relay 3 timeout' };
+          }
+        }
+
+        return { url: fullUrl, verified: false, rateLimited: false, error: 'Jalur tidak dikenal' };
+      }
+
+      // Pilih jalur berikutnya tanpa pernah memblokir/menunggu cooldown
+      function pickNextChannel(channels, triedIds, rrIndex) {
+        const now = Date.now();
+        const candidates = channels.filter(c => !c.disabled && !triedIds.has(c.id));
+        if (!candidates.length) return null;
+
+        // 1. Prioritaskan jalur yang sedang sehat (softUntil <= now), urut tier 1 -> 2 -> 3
+        const healthy = candidates.filter(c => c.softUntil <= now);
+        if (healthy.length > 0) {
+          for (const tier of [1, 2, 3]) {
+            const tierList = healthy.filter(c => c.tier === tier);
+            if (tierList.length > 0) {
+              return tierList[rrIndex % tierList.length];
+            }
+          }
+          return healthy[0];
+        }
+
+        // 2. Jika semua kandidat baru saja kena limit, tetap pilih yang paling lama beristirahat (tanpa menunggu cd)
+        candidates.sort((a, b) => a.softUntil - b.softUntil);
+        return candidates[0];
       }
 
       async function runTikTokJob(cfg) {
@@ -1871,7 +2134,6 @@
               origin,
               links: finalArr,
               mustHavePic: Boolean(cfg.mustHavePic),
-              mode: cfg.mode || 'slow',
               initialVerifiedCount: 0,
               totalCount: finalArr.length
             });
@@ -1887,191 +2149,113 @@
         }
       }
 
-      async function checkSingleOnce(origin, url, globalIdx, attempt) {
-        try {
-          const res = await fetch(origin + '/api/check', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ urls: [url], index: globalIdx, attempt })
-          });
-          if (!res.ok) {
-            return {
-              url,
-              verified: false,
-              rateLimited: res.status === 429 || res.status === 403,
-              retryAfterMs: 0,
-              error: 'HTTP ' + res.status
-            };
-          }
-          const data = await res.json();
-          const item = Array.isArray(data.results) && data.results[0];
-          if (!item) {
-            return { url, verified: false, rateLimited: false, retryAfterMs: 0, error: 'Respon kosong' };
-          }
-          return item;
-        } catch {
-          return { url, verified: false, rateLimited: false, retryAfterMs: 0, error: 'Timeout / koneksi gagal' };
-        }
-      }
-
       async function runWaCheckJob(cfg) {
         stoppedCheck = false;
         const origin = cfg.origin;
         const links = Array.isArray(cfg.links) ? cfg.links : [];
         const mustHavePic = Boolean(cfg.mustHavePic);
-        const mode = cfg.mode || 'slow';
         const totalCount = Number(cfg.totalCount || links.length);
         let verifiedSoFar = Number(cfg.initialVerifiedCount || 0);
 
-        const itemSpacingMs = mode === 'slow' ? 750 : 400;
-        const betweenBatchMs = mode === 'slow' ? 1400 : 850;
-        const totalBatches = Math.ceil(links.length / BATCH_SIZE);
+        const channels = createChannels();
+        let rrIndex = 0;
 
         self.postMessage({
           type: 'check_started',
           totalCount,
-          verifiedSoFar,
-          totalBatches
+          verifiedSoFar
         });
 
-        for (let b = 0; b < totalBatches; b++) {
+        // Cek 1 per 1 tanpa cooldown: setelah hasil muncul di preview, langsung lanjut ke link berikutnya
+        for (let i = 0; i < links.length; i++) {
           if (stoppedCheck) break;
 
-          const startIdx = b * BATCH_SIZE;
-          const batchUrls = links.slice(startIdx, startIdx + BATCH_SIZE);
-          const batchItems = batchUrls.map((url, offset) => ({
-            url,
-            globalIdx: verifiedSoFar + offset,
-            verified: false,
-            attempt: 0
-          }));
+          const url = links[i];
+          const currentNum = verifiedSoFar + 1;
+          let attempt = 0;
+          let verifiedResult = null;
+          let verifiedChannel = null;
+          let triedIds = new Set();
+          let sweepStart = Date.now();
 
-          let batchNumber = b + 1;
-          let consecutiveRateLimits = 0;
-
-          // Ulangi terus batch 5 link ini sampai SEMUA 5 link terverifikasi — JANGAN pernah di-skip!
-          while (!stoppedCheck) {
-            const pending = batchItems.filter(it => !it.verified);
-            if (pending.length === 0) break;
-
-            let hitRateLimitThisPass = false;
-            let suggestedWaitMs = 0;
-            let lastErr = '';
-
-            for (let p = 0; p < pending.length; p++) {
-              if (stoppedCheck) break;
-              const entry = pending[p];
-              const doneInBatch = batchItems.length - batchItems.filter(it => !it.verified).length;
-
-              self.postMessage({
-                type: 'check_progress',
-                batchNumber,
-                totalBatches,
-                doneInBatch,
-                batchLen: batchItems.length,
-                verifiedSoFar,
-                totalCount,
-                currentUrl: entry.url,
-                stepText: 'Batch ' + batchNumber + '/' + totalBatches + ' (' + doneInBatch + '/' + batchItems.length + ' terverifikasi) — mengecek link' + (entry.attempt > 0 ? ' (coba ke-' + (entry.attempt + 1) + ')' : '') + '...'
-              });
-
-              const r = await checkSingleOnce(origin, entry.url, entry.globalIdx, entry.attempt);
-              entry.attempt++;
-
-              if (r && r.verified) {
-                entry.verified = true;
-                verifiedSoFar++;
-                consecutiveRateLimits = 0;
-
-                const isActive = Boolean(r.ok && r.hasTitle && (!mustHavePic || r.hasPic));
-                const remainingUrls = [];
-                for (let k = 0; k < batchItems.length; k++) {
-                  if (!batchItems[k].verified) remainingUrls.push(batchItems[k].url);
-                }
-                for (let k = startIdx + BATCH_SIZE; k < links.length; k++) {
-                  remainingUrls.push(links[k]);
-                }
-
-                self.postMessage({
-                  type: 'check_item_verified',
-                  batchNumber,
-                  totalBatches,
-                  doneInBatch: batchItems.filter(it => it.verified).length,
-                  batchLen: batchItems.length,
-                  verifiedSoFar,
-                  totalCount,
-                  isActive,
-                  record: {
-                    url: r.url || entry.url,
-                    title: isActive ? r.title : 'Undangan Grup WhatsApp',
-                    description: 'Undangan obrolan grup',
-                    image: isActive ? (r.image || '') : '',
-                    hasTitle: Boolean(r.hasTitle),
-                    hasPic: Boolean(r.hasPic)
-                  },
-                  remainingUrls
-                });
-
-                if (p + 1 < pending.length && !stoppedCheck) {
-                  await sleep(itemSpacingMs);
-                }
-              } else {
-                lastErr = (r && r.error) || 'Gagal memuat preview';
-                if (r && r.rateLimited) {
-                  hitRateLimitThisPass = true;
-                  consecutiveRateLimits++;
-                  if (r.retryAfterMs && r.retryAfterMs > suggestedWaitMs) {
-                    suggestedWaitMs = r.retryAfterMs;
-                  }
-                  // Jika kena limit WA (429/403), jeda dulu sebelum lanjut agar limit cepat pulih
-                  break;
-                } else {
-                  if (p + 1 < pending.length && !stoppedCheck) {
-                    await sleep(900);
-                  }
-                }
+          while (!stoppedCheck && !verifiedResult) {
+            let ch = pickNextChannel(channels, triedIds, rrIndex);
+            if (!ch) {
+              // Semua jalur sudah dicoba di putaran ini -> langsung ulangi putaran tanpa cooldown panjang
+              const sweepElapsed = Date.now() - sweepStart;
+              triedIds = new Set();
+              if (sweepElapsed < 300) {
+                await sleep(300);
               }
+              sweepStart = Date.now();
+              ch = pickNextChannel(channels, triedIds, rrIndex);
+              if (!ch) break;
             }
 
-            if (stoppedCheck) break;
+            triedIds.add(ch.id);
 
-            const stillPending = batchItems.filter(it => !it.verified);
-            if (stillPending.length === 0) break;
+            self.postMessage({
+              type: 'check_progress',
+              currentNum,
+              verifiedSoFar,
+              totalCount,
+              currentUrl: url,
+              stepText: 'Mengecek link ' + currentNum + '/' + totalCount + ' via ' + ch.label + (attempt > 0 ? ' (coba ke-' + (attempt + 1) + ')' : '') + '...'
+            });
 
-            const doneInBatch = batchItems.length - stillPending.length;
-            let waitMs;
-            if (hitRateLimitThisPass) {
-              const backoff = Math.min(5000 + (consecutiveRateLimits - 1) * 4000, 25000);
-              waitMs = Math.max(backoff, suggestedWaitMs);
+            const r = await callChannel(ch, origin, url, verifiedSoFar, attempt);
+            attempt++;
+            rrIndex++;
+
+            if (r && r.verified) {
+              ch.softUntil = 0;
+              verifiedResult = r;
+              verifiedChannel = ch;
             } else {
-              waitMs = 3000;
-            }
-
-            const waitSecTotal = Math.ceil(waitMs / 1000);
-            for (let s = waitSecTotal; s > 0 && !stoppedCheck; s--) {
+              // Turunkan prioritas sementara jalur yang kena 429/error dan LANGSUNG pindah jalur lain tanpa cd
+              ch.softUntil = Date.now() + (r && r.rateLimited ? 45000 : 10000);
+              const nextPreview = pickNextChannel(channels, triedIds, rrIndex);
               self.postMessage({
                 type: 'check_progress',
-                batchNumber,
-                totalBatches,
-                doneInBatch,
-                batchLen: batchItems.length,
+                currentNum,
                 verifiedSoFar,
                 totalCount,
-                currentUrl: stillPending[0].url,
-                stepText: 'Batch ' + batchNumber + '/' + totalBatches + ' (' + doneInBatch + '/' + batchItems.length + ' terverifikasi) — ' + lastErr + ', cek ulang ' + stillPending.length + ' link dalam ' + s + ' dtk...'
+                currentUrl: url,
+                stepText: 'Link ' + currentNum + '/' + totalCount + ': ' + ch.label + ' (' + ((r && r.error) || 'gagal') + ') — langsung pindah ke ' + (nextPreview ? nextPreview.label : 'jalur lain') + '...'
               });
-              await sleep(1000);
             }
           }
 
-          if (stoppedCheck) break;
+          if (stoppedCheck || !verifiedResult) break;
 
-          // Tunggu hasil batch 5 link ini selesai tampil di preview bawah sebelum lanjut ke 5 link berikutnya
-          await waitBatchRendered(batchNumber);
+          verifiedSoFar++;
+          const isActive = Boolean(verifiedResult.ok && verifiedResult.hasTitle && (!mustHavePic || verifiedResult.hasPic));
+          const remainingUrls = links.slice(i + 1);
+          const itemSeq = verifiedSoFar;
 
-          if (b + 1 < totalBatches && !stoppedCheck) {
-            await sleep(betweenBatchMs);
-          }
+          // Siapkan listener ack SEBELUM kirim hasil agar tidak terlewat
+          const renderAckPromise = waitItemRendered(itemSeq);
+
+          self.postMessage({
+            type: 'check_item_verified',
+            itemSeq,
+            verifiedSoFar,
+            totalCount,
+            channelLabel: verifiedChannel ? verifiedChannel.label : 'OK',
+            isActive,
+            record: {
+              url: verifiedResult.url || url,
+              title: isActive ? verifiedResult.title : 'Undangan Grup WhatsApp',
+              description: 'Undangan obrolan grup',
+              image: isActive ? (verifiedResult.image || '') : '',
+              hasTitle: Boolean(verifiedResult.hasTitle),
+              hasPic: Boolean(verifiedResult.hasPic)
+            },
+            remainingUrls
+          });
+
+          // Tunggu hasil link ini benar-benar muncul di layar, lalu LANGSUNG lanjut ke link berikutnya tanpa cd
+          await renderAckPromise;
         }
 
         self.postMessage({
@@ -2092,14 +2276,13 @@
           runWaCheckJob(msg);
         } else if (msg.type === 'STOP_CHECK') {
           stoppedCheck = true;
-        } else if (msg.type === 'BATCH_RENDERED') {
-          if (batchAckResolver) batchAckResolver(msg.batchIndex);
+        } else if (msg.type === 'ITEM_RENDERED') {
+          if (itemAckResolver) itemAckResolver(msg.itemSeq);
         }
       };
     `;
 
     const bgWorker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'application/javascript' })));
-    let pendingPreviewPromises = [];
 
     bgWorker.onmessage = async e => {
       const msg = e.data || {};
@@ -2128,7 +2311,6 @@
         ttStatusEl.textContent = msg.summary;
 
         if (msg.autoCheck) {
-          // Worker langsung lanjut menjalankan WA Check di latar belakang
           prepareCheckUiFresh(finalArr);
           saveState('checking');
           return;
@@ -2168,7 +2350,7 @@
         setLivePreviewStatus(
           msg.stepText,
           msg.currentUrl,
-          `Batch ${msg.batchNumber}/${msg.totalBatches} (${msg.doneInBatch}/${msg.batchLen})`
+          `Cek ${msg.currentNum}/${msg.totalCount}`
         );
         updateMediaSession(`Cek WA: ${msg.verifiedSoFar}/${msg.totalCount} selesai`);
       }
@@ -2184,34 +2366,33 @@
             statValid.textContent = activeRecords.length;
             updateTabCounters();
             renderOutputSlides();
-            pendingPreviewPromises.push(appendActivePreview(rec, activeRecords.length, true));
+            setLivePreviewStatus(
+              `Hasil muncul (${msg.verifiedSoFar}/${msg.totalCount}): ${rec.title}`,
+              rec.url,
+              `${msg.verifiedSoFar}/${msg.totalCount} selesai`
+            );
+            await appendActivePreview(rec, activeRecords.length, true);
           }
         } else {
           invalidRecords.push(rec);
           statDead.textContent = invalidRecords.length;
           updateTabCounters();
-          pendingPreviewPromises.push(appendInvalidInviteCard(rec, invalidRecords.length));
+          setLivePreviewStatus(
+            `Hasil muncul (${msg.verifiedSoFar}/${msg.totalCount}): Undangan Grup WhatsApp`,
+            rec.url,
+            `${msg.verifiedSoFar}/${msg.totalCount} selesai`
+          );
+          await appendInvalidInviteCard(rec, invalidRecords.length);
         }
 
         const pct = msg.totalCount > 0 ? Math.min(100, Math.round((msg.verifiedSoFar / msg.totalCount) * 100)) : 100;
         progressBar.style.width = `${pct}%`;
 
-        setLivePreviewStatus(
-          `Batch ${msg.batchNumber}/${msg.totalBatches}: ${msg.doneInBatch}/${msg.batchLen} link terverifikasi`,
-          rec.url,
-          `${msg.verifiedSoFar}/${msg.totalCount} selesai`
-        );
         updateMediaSession(`Cek WA: ${msg.verifiedSoFar}/${msg.totalCount} (${activeRecords.length} aktif)`);
         saveState('checking');
-      }
 
-      else if (msg.type === 'check_batch_ready') {
-        const batchPromises = pendingPreviewPromises.slice();
-        pendingPreviewPromises = [];
-        try {
-          await Promise.all(batchPromises);
-        } catch {}
-        bgWorker.postMessage({ type: 'BATCH_RENDERED', batchIndex: msg.batchIndex });
+        // Begitu hasil sudah muncul, langsung kabari worker untuk lanjut ke link selanjutnya tanpa cd
+        bgWorker.postMessage({ type: 'ITEM_RENDERED', itemSeq: msg.itemSeq });
       }
 
       else if (msg.type === 'check_done') {
@@ -2245,20 +2426,6 @@
     };
 
     // --- UI CONTROLS ---
-    speedSlowBtn.addEventListener('click', () => {
-      checkMode = 'slow';
-      speedSlowBtn.classList.add('active');
-      speedNormalBtn.classList.remove('active');
-      checkStatusEl.textContent = 'Mode Santai: cek per 5 link sampai semua 5 terverifikasi + jeda aman dari limit WA.';
-    });
-
-    speedNormalBtn.addEventListener('click', () => {
-      checkMode = 'normal';
-      speedNormalBtn.classList.add('active');
-      speedSlowBtn.classList.remove('active');
-      checkStatusEl.textContent = 'Mode Normal: cek per 5 link lebih cepat sampai semua 5 terverifikasi tanpa skip.';
-    });
-
     btnClearInput.addEventListener('click', () => {
       if (isChecking || isFetchingTt) return;
       inputEl.value = '';
@@ -2317,7 +2484,6 @@
       totalCheckLinks = links.length;
       currentSlide = 1;
       copiedSlides = new Set();
-      pendingPreviewPromises = [];
       renderOutputSlides();
       resetPreviewLists();
       outputTitleEl.textContent = 'Hasil Full Link WA Aktif (Maks 50 per Slide)';
@@ -2367,7 +2533,6 @@
         origin: location.origin,
         links,
         mustHavePic: requirePicEl.checked,
-        mode: checkMode,
         initialVerifiedCount,
         totalCount
       });
@@ -2399,8 +2564,7 @@
         onlyWa: ttOnlyWaEl.checked,
         wantReplies: ttFetchRepliesEl.checked,
         autoCheck: ttAutoCheckEl.checked,
-        mustHavePic: requirePicEl.checked,
-        mode: checkMode
+        mustHavePic: requirePicEl.checked
       });
     });
 
@@ -2413,7 +2577,6 @@
       bgWorker.postMessage({ type: 'STOP_CHECK' });
     });
 
-    // Saat kembali membuka tab web, sinkronkan tampilan & aktifkan kembali Wake Lock jika masih jalan
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         if (isChecking || isFetchingTt) {
@@ -2424,11 +2587,13 @@
       }
     });
 
-    // Pulihkan hasil terakhir / lanjutkan otomatis jika Android sempat mematikan tab
     function restoreFromStorage() {
       resetPreviewLists();
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw =
+          localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem('wa_tool_bg_state_v3') ||
+          localStorage.getItem('wa_tool_bg_state_v2');
         if (!raw) return;
         const saved = JSON.parse(raw);
         if (!saved || typeof saved !== 'object') return;
@@ -2440,11 +2605,6 @@
         if (typeof saved.ttOnlyWa === 'boolean') ttOnlyWaEl.checked = saved.ttOnlyWa;
         if (typeof saved.ttFetchReplies === 'boolean') ttFetchRepliesEl.checked = saved.ttFetchReplies;
         if (typeof saved.ttAutoCheck === 'boolean') ttAutoCheckEl.checked = saved.ttAutoCheck;
-        if (saved.checkMode === 'normal') {
-          checkMode = 'normal';
-          speedNormalBtn.classList.add('active');
-          speedSlowBtn.classList.remove('active');
-        }
 
         currentOutputUrls = Array.isArray(saved.currentOutputUrls) ? saved.currentOutputUrls : [];
         activeRecords = Array.isArray(saved.activeRecords) ? saved.activeRecords : [];
@@ -2469,7 +2629,6 @@
         renderOutputSlides();
         rebuildAllPreviewsFromState();
 
-        // Jika sebelumnya terhenti karena browser dimatikan OS saat masih berjalan, lanjutkan otomatis sisa link-nya
         if (saved.jobStatus === 'checking' && pendingQueueLinks.length > 0) {
           checkStatusEl.textContent = `Melanjutkan otomatis ${pendingQueueLinks.length} link tersisa...`;
           startWaCheck(pendingQueueLinks, true);
